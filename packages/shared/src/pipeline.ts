@@ -22,6 +22,10 @@ export interface EstadoCandidato {
   notaObjetiva: number | null
   notaDiscursiva: number | null
   classificacaoOficial: number | null
+  /** Classificação oficial na lista de pessoas com deficiência, quando publicada. */
+  classificacaoOficialPcd: number | null
+  /** Candidato participando por decisão judicial (listas "sub judice" do Cebraspe). */
+  subJudice: boolean
 }
 
 /** Registro bruto, como vem de CSV/JSON ou da ferramenta Python. */
@@ -34,6 +38,8 @@ export interface RegistroBruto {
   notaDiscursiva?: string | number | null
   situacao?: string | null
   classificacaoOficial?: string | number | null
+  classificacaoOficialPcd?: string | number | null
+  subJudice?: boolean | string | null
 }
 
 export interface RegistroValidado {
@@ -45,6 +51,8 @@ export interface RegistroValidado {
   notaDiscursiva: number | null | undefined
   situacao: Situacao | null
   classificacaoOficial: number | null
+  classificacaoOficialPcd: number | null
+  subJudice: boolean | null
 }
 
 export interface Inconsistencia {
@@ -138,12 +146,22 @@ export function validarRegistros(
     const modalidades = normalizarModalidades(b.modalidades)
     if (modalidades === "invalida") return erro("Modalidade de concorrência desconhecida")
 
-    let classificacaoOficial: number | null = null
-    if (b.classificacaoOficial !== undefined && b.classificacaoOficial !== null && b.classificacaoOficial !== "") {
-      const n = Number(String(b.classificacaoOficial).replace(/\D/g, ""))
-      if (!Number.isSafeInteger(n) || n < 1) return erro("Classificação oficial inválida")
-      classificacaoOficial = n
+    const lerClassificacao = (v: string | number | null | undefined): number | null | "erro" => {
+      if (v === undefined || v === null || v === "") return null
+      const n = Number(String(v).replace(/\D/g, ""))
+      if (!Number.isSafeInteger(n) || n < 1) {
+        erro("Classificação oficial inválida")
+        return "erro"
+      }
+      return n
     }
+    const classificacaoOficial = lerClassificacao(b.classificacaoOficial)
+    const classificacaoOficialPcd = lerClassificacao(b.classificacaoOficialPcd)
+    if (classificacaoOficial === "erro" || classificacaoOficialPcd === "erro") return
+    const subJudice =
+      b.subJudice === undefined || b.subJudice === null || b.subJudice === ""
+        ? null
+        : b.subJudice === true || /^(1|s|sim|true|x)$/i.test(String(b.subJudice))
 
     const reg: RegistroValidado = {
       linha,
@@ -154,6 +172,8 @@ export function validarRegistros(
       notaDiscursiva,
       situacao,
       classificacaoOficial,
+      classificacaoOficialPcd,
+      subJudice,
     }
     const anterior = vistos.get(inscricao)
     if (anterior) {
@@ -193,15 +213,30 @@ export interface PreviaImportacao {
   inconsistentes: Inconsistencia[]
   naoLocalizados: { candidatoId: string; inscricao: string; nome: string }[]
   pendentesRevisao: AlteracaoCandidato[]
+  /** Eliminações decorrentes de nota mínima do edital (subconjunto de `eliminacoes`). */
+  eliminacoesPorNotaMinima: number
+  /** Ação aplicada aos não localizados. */
+  acaoNaoLocalizados: AcaoNaoLocalizados
   /** Classificações alteradas são preenchidas após o recálculo. */
   classificacoesAlteradas: number
   totalRegistros: number
 }
 
+export type AcaoNaoLocalizados = "manter" | "pendente" | "eliminado"
+
 export interface OpcoesAplicacao {
   /** Quando true, novos candidatos sem nome viram pendência de revisão em vez de serem criados. */
   exigirNomeParaNovos: boolean
   gerarId: (inscricao: string) => string
+  /**
+   * O que fazer com candidatos concorrendo que NÃO aparecem na publicação.
+   * Padrão "manter": ausência não elimina ninguém automaticamente. "pendente" e "eliminado"
+   * só devem ser usados quando o edital determinar (ex.: relação FINAL de aptos), por decisão
+   * expressa do administrador, que fica registrada na auditoria.
+   */
+  acaoNaoLocalizados?: AcaoNaoLocalizados
+  /** Notas mínimas do edital (centésimos). Abaixo delas o candidato é eliminado pela regra. */
+  notasMinimas?: { objetiva?: number; discursiva?: number }
 }
 
 /**
@@ -226,6 +261,8 @@ export function aplicarImportacao(
     inconsistentes: [...validacao.inconsistentes],
     naoLocalizados: [],
     pendentesRevisao: [],
+    eliminacoesPorNotaMinima: 0,
+    acaoNaoLocalizados: opcoes.acaoNaoLocalizados ?? "manter",
     classificacoesAlteradas: 0,
     totalRegistros: validacao.validos.length + validacao.duplicados.length + validacao.inconsistentes.length,
   }
@@ -236,6 +273,9 @@ export function aplicarImportacao(
     situacao: c.situacao,
     classificacaoOficial: c.classificacaoOficial,
   })
+  const abaixoDoMinimo = (c: EstadoCandidato) =>
+    (opcoes.notasMinimas?.discursiva !== undefined && c.notaDiscursiva !== null && c.notaDiscursiva < opcoes.notasMinimas.discursiva) ||
+    (opcoes.notasMinimas?.objetiva !== undefined && c.notaObjetiva !== null && c.notaObjetiva < opcoes.notasMinimas.objetiva)
 
   for (const r of validacao.validos) {
     localizados.add(r.inscricao)
@@ -259,12 +299,19 @@ export function aplicarImportacao(
       }
       const id = opcoes.gerarId(r.inscricao)
       alt.candidatoId = id
+      const novo = { notaObjetiva: alt.depois.notaObjetiva, notaDiscursiva: alt.depois.notaDiscursiva } as EstadoCandidato
+      if (estaConcorrendo(alt.depois.situacao) && abaixoDoMinimo(novo)) {
+        alt.depois.situacao = "eliminado"
+        previa.eliminacoesPorNotaMinima++
+      }
       previa.novos.push(alt)
       novoEstado.set(r.inscricao, {
         id,
         inscricao: r.inscricao,
         nome: r.nome ?? "Nome não informado",
         modalidades: r.modalidades ?? ["ampla"],
+        classificacaoOficialPcd: r.classificacaoOficialPcd,
+        subJudice: r.subJudice ?? false,
         ...alt.depois,
       })
       continue
@@ -275,8 +322,15 @@ export function aplicarImportacao(
     if (r.notaObjetiva !== undefined) prox.notaObjetiva = r.notaObjetiva
     if (r.notaDiscursiva !== undefined) prox.notaDiscursiva = r.notaDiscursiva
     if (r.classificacaoOficial !== null) prox.classificacaoOficial = r.classificacaoOficial
-    if (r.modalidades) prox.modalidades = r.modalidades
-    if (r.situacao) {
+    if (r.classificacaoOficialPcd !== null) prox.classificacaoOficialPcd = r.classificacaoOficialPcd
+    if (r.subJudice !== null) prox.subJudice = r.subJudice
+    // Modalidades são acumuladas: aparecer na lista geral não remove a condição de PcD.
+    if (r.modalidades) prox.modalidades = MODALIDADES.filter((m) => prox.modalidades.includes(m) || r.modalidades!.includes(m))
+    let porNotaMinima = false
+    if (estaConcorrendo(prox.situacao) && abaixoDoMinimo(prox) && r.situacao !== "eliminado") {
+      prox.situacao = "eliminado"
+      porNotaMinima = true
+    } else if (r.situacao) {
       const saiu = !estaConcorrendo(atual.situacao)
       if (saiu && (r.situacao === "ativo" || r.situacao === "reintegrado")) prox.situacao = "reintegrado"
       else if (atual.situacao === "reintegrado" && r.situacao === "ativo") prox.situacao = "reintegrado"
@@ -286,17 +340,29 @@ export function aplicarImportacao(
     const alt: AlteracaoCandidato = { inscricao: r.inscricao, candidatoId: atual.id, nome: atual.nome, antes: snap(atual), depois: snap(prox) }
     if (prox.notaObjetiva !== atual.notaObjetiva || prox.notaDiscursiva !== atual.notaDiscursiva) previa.notasAlteradas.push(alt)
     if (prox.situacao !== atual.situacao) {
-      if (prox.situacao === "eliminado") previa.eliminacoes.push(alt)
+      if (prox.situacao === "eliminado") {
+        previa.eliminacoes.push(alt)
+        if (porNotaMinima) previa.eliminacoesPorNotaMinima++
+      }
       else if (prox.situacao === "reintegrado") previa.reintegracoes.push(alt)
       else previa.outrasSituacoes.push(alt)
     }
     if (prox.situacao === "pendente" && atual.situacao !== "pendente") previa.pendentesRevisao.push(alt)
   }
 
-  // Ausência em uma publicação NÃO elimina: apenas informamos para conferência.
+  // Ausência em uma publicação NÃO elimina por padrão: apenas informamos para conferência.
+  // Só há alteração quando o administrador escolhe expressamente outra ação com base no edital.
+  const acao = opcoes.acaoNaoLocalizados ?? "manter"
   for (const c of estado) {
     if (!localizados.has(c.inscricao) && estaConcorrendo(c.situacao)) {
       previa.naoLocalizados.push({ candidatoId: c.id, inscricao: c.inscricao, nome: c.nome })
+      if (acao !== "manter" && c.situacao !== acao) {
+        const prox = novoEstado.get(c.inscricao)!
+        prox.situacao = acao
+        const alt: AlteracaoCandidato = { inscricao: c.inscricao, candidatoId: c.id, nome: c.nome, antes: snap(c), depois: snap(prox) }
+        if (acao === "eliminado") previa.eliminacoes.push(alt)
+        else previa.outrasSituacoes.push(alt)
+      }
     }
   }
 

@@ -18,6 +18,7 @@ import { LogoMark } from "@/components/logo"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { sessaoQuery } from "@/features/sessao/queries"
 import { useLogout } from "@/features/sessao/use-logout"
+import { useVisita } from "@/hooks/use-visita"
 import { formatDate } from "@/lib/format"
 import { AppSidebar } from "./app-sidebar"
 import { MobileNavigation } from "./mobile-navigation"
@@ -27,6 +28,7 @@ export function CandidateLayout() {
   const { data: sessao } = useSuspenseQuery(sessaoQuery)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const logout = useLogout()
+  useVisita(pathname)
   const title = PAGE_TITLES[pathname] ?? "Radar PCAL"
   if (!sessao) return null
 
@@ -34,12 +36,12 @@ export function CandidateLayout() {
     <SidebarProvider>
       <AppSidebar items={CANDIDATE_NAV} groupLabel="Área do candidato" onLogout={() => logout.mutate()} />
       <SidebarInset className="min-w-0">
-        {sessao.concurso.ambiente === "demonstracao" && <DemoBanner />}
+        {sessao.concurso.ambiente !== "oficial" && <DemoBanner ambiente={sessao.concurso.ambiente} />}
         <header className="bg-background/90 supports-[backdrop-filter]:bg-background/75 sticky top-0 z-30 flex h-14 items-center gap-2 border-b px-3 backdrop-blur md:px-4">
           <LogoMark className="size-7 md:hidden" />
           <SidebarTrigger className="hidden md:inline-flex" />
           <Separator orientation="vertical" className="mx-1 hidden h-5 md:block" />
-          <h1 className="min-w-0 truncate text-sm font-semibold md:text-base">{title}</h1>
+          <p className="min-w-0 truncate text-sm font-semibold md:text-base">{title}</p>
           <Badge variant="secondary" className="ml-1 shrink-0">
             {sessao.cargoNome}
           </Badge>

@@ -6,7 +6,7 @@ export interface Sessao {
   cargo: CargoSlug
   cargoNome: string
   candidato: { nome: string; inscricaoMascarada: string }
-  concurso: { nome: string; ambiente: "demonstracao" | "oficial" }
+  concurso: { nome: string; ambiente: "demonstracao" | "referencia" | "oficial" }
   expiraEm: string
 }
 
@@ -15,7 +15,7 @@ export const sessaoQuery = queryOptions({
   queryKey: ["sessao"],
   queryFn: async ({ signal }) => {
     try {
-      return await api<Sessao>("/sessao", { signal })
+      return await api<Sessao | null>("/sessao", { signal })
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return null
       throw e
@@ -25,10 +25,11 @@ export const sessaoQuery = queryOptions({
 })
 
 export interface ConfigPublica {
-  ambiente: "demonstracao" | "oficial"
+  ambiente: "demonstracao" | "referencia" | "oficial"
   concurso: string
   turnstileSiteKey: string | null
   ultimaAtualizacao: string | null
+  inscricoesDemo: { cargo: CargoSlug; inscricao: string; perfil: string }[]
 }
 
 export const configPublicaQuery = queryOptions({

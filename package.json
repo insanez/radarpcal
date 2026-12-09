@@ -13,12 +13,26 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "pnpm -r lint",
-    "demo:generate": "tsx scripts/demo/generate.ts"
+    "demo:generate": "tsx scripts/demo/generate.ts",
+    "demo:seed": "tsx scripts/demo/seed.ts",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:seed:local": "pnpm db:seed:referencia",
+    "db:reset:local": "rm -rf .wrangler/state/v3/d1 && pnpm db:migrate:local && pnpm db:seed:local",
+    "dev:api": "wrangler dev --port 8787",
+    "deploy": "pnpm build && wrangler deploy --env production",
+    "referencia:preparar": "python3 scripts/referencia/preparar_pcpe.py",
+    "referencia:seed": "tsx scripts/referencia/seed.ts",
+    "db:seed:referencia": "pnpm referencia:seed && wrangler d1 execute DB --local --file scripts/referencia/pcpe2023/out/seed.sql",
+    "db:seed:demo": "pnpm demo:seed && wrangler d1 execute DB --local --file scripts/demo/out/seed.sql",
+    "e2e": "pnpm build && bash tests/e2e/preparar.sh && playwright test",
+    "e2e:rapido": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "tsx": "^4.20.0",
     "typescript": "~5.9.0",
-    "vitest": "^4.0.0"
+    "vitest": "^4.0.0",
+    "wrangler": "^4.50.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

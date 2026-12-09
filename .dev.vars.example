@@ -1,0 +1,5 @@
+# Copie para .dev.vars (nunca versionar). Segredos de produção: `wrangler secret put <NOME>`.
+SESSION_SECRET=troque-por-um-valor-aleatorio-com-32-ou-mais-caracteres
+TURNSTILE_SECRET_KEY=
+# Somente em desenvolvimento: e-mail tratado como administrador sem Cloudflare Access.
+ADMIN_DEV_EMAIL=admin@localhost

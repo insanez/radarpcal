@@ -4,9 +4,9 @@ import { aplicarImportacao, validarRegistros, type EstadoCandidato } from "../..
 const limites = { objetivaMax: 12000, discursivaMax: 3000 }
 const opcoes = { exigirNomeParaNovos: true, gerarId: (i: string) => `id-${i}` }
 const base = (): EstadoCandidato[] => [
-  { id: "1", inscricao: "10000001", nome: "A", modalidades: ["ampla"], situacao: "ativo", notaObjetiva: 8000, notaDiscursiva: 2000, classificacaoOficial: null },
-  { id: "2", inscricao: "10000002", nome: "B", modalidades: ["ampla"], situacao: "eliminado", notaObjetiva: 7000, notaDiscursiva: 500, classificacaoOficial: null },
-  { id: "3", inscricao: "10000003", nome: "C", modalidades: ["ampla"], situacao: "ativo", notaObjetiva: 6000, notaDiscursiva: 1500, classificacaoOficial: null },
+  { id: "1", inscricao: "10000001", nome: "A", modalidades: ["ampla"], situacao: "ativo", notaObjetiva: 8000, notaDiscursiva: 2000, classificacaoOficial: null, classificacaoOficialPcd: null, subJudice: false },
+  { id: "2", inscricao: "10000002", nome: "B", modalidades: ["ampla"], situacao: "eliminado", notaObjetiva: 7000, notaDiscursiva: 500, classificacaoOficial: null, classificacaoOficialPcd: null, subJudice: false },
+  { id: "3", inscricao: "10000003", nome: "C", modalidades: ["ampla"], situacao: "ativo", notaObjetiva: 6000, notaDiscursiva: 1500, classificacaoOficial: null, classificacaoOficialPcd: null, subJudice: false },
 ]
 
 describe("validação de importação", () => {
@@ -74,5 +74,39 @@ describe("aplicação de importação", () => {
     const r = aplicarImportacao(base(), validarRegistros([{ inscricao: "10000009", notaObjetiva: "50,00" }], limites), opcoes)
     expect(r.previa.pendentesRevisao).toHaveLength(1)
     expect(r.novoEstado).toHaveLength(3)
+  })
+})
+
+describe("modo real do Cebraspe", () => {
+  it("relação final de aptos: elimina não listados só quando o administrador escolhe", () => {
+    const regs = [{ inscricao: "10000001", situacao: "ativo" }]
+    const manter = aplicarImportacao(base(), validarRegistros(regs, limites), opcoes)
+    expect(manter.novoEstado.find((c) => c.id === "3")!.situacao).toBe("ativo")
+    const elim = aplicarImportacao(base(), validarRegistros(regs, limites), { ...opcoes, acaoNaoLocalizados: "eliminado" })
+    expect(elim.novoEstado.find((c) => c.id === "3")!.situacao).toBe("eliminado")
+    expect(elim.previa.eliminacoes.map((x) => x.inscricao)).toEqual(["10000003"])
+    // Candidato já eliminado antes não é contado de novo.
+    expect(elim.previa.naoLocalizados.map((x) => x.inscricao)).toEqual(["10000003"])
+  })
+  it("resultado provisório: não listados podem ficar pendentes, e voltam a ativo se listados no final", () => {
+    const prov = aplicarImportacao(base(), validarRegistros([{ inscricao: "10000001", situacao: "ativo" }], limites), { ...opcoes, acaoNaoLocalizados: "pendente" })
+    expect(prov.novoEstado.find((c) => c.id === "3")!.situacao).toBe("pendente")
+    const fin = aplicarImportacao(prov.novoEstado, validarRegistros([{ inscricao: "10000003", situacao: "ativo" }], limites), opcoes)
+    expect(fin.novoEstado.find((c) => c.id === "3")!.situacao).toBe("ativo")
+  })
+  it("aplica nota mínima do edital na discursiva", () => {
+    const r = aplicarImportacao(base(), validarRegistros([{ inscricao: "10000001", notaDiscursiva: "11,99" }, { inscricao: "10000003", notaDiscursiva: "12,00" }], limites), {
+      ...opcoes,
+      notasMinimas: { discursiva: 1200 },
+    })
+    expect(r.novoEstado.find((c) => c.id === "1")!.situacao).toBe("eliminado")
+    expect(r.novoEstado.find((c) => c.id === "3")!.situacao).toBe("ativo")
+    expect(r.previa.eliminacoesPorNotaMinima).toBe(1)
+  })
+  it("acumula modalidades e marca sub judice", () => {
+    const r = aplicarImportacao(base(), validarRegistros([{ inscricao: "10000001", modalidades: "pcd", subJudice: true }], limites), opcoes)
+    const c = r.novoEstado.find((x) => x.id === "1")!
+    expect(c.modalidades).toEqual(["ampla", "pcd"])
+    expect(c.subJudice).toBe(true)
   })
 })
