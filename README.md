@@ -254,9 +254,9 @@ pnpm exec wrangler d1 execute DB --remote --env production --file scripts/refere
 pnpm deploy
 ```
 
-Os recursos na Cloudflare (Worker, D1 e R2) continuam com o nome técnico `radar-pcal`, para não quebrar o deploy existente.
+O Worker se chama `app` e é publicado em **https://app.radarpolicial.workers.dev** (o subdomínio `radarpolicial.workers.dev` é o da conta Cloudflare). O banco D1 e o bucket R2 mantêm o nome técnico `radar-pcal`.
 
-Associe um domínio próprio ao Worker em **Workers → radar-pcal → Settings → Domains & Routes**. Antes de divulgar, confira se `/admin` pede o login do Access.
+Associe um domínio próprio ao Worker em **Workers → app → Settings → Domains & Routes**. Antes de divulgar, confira se `/admin` pede o login do Access.
 
 ## Backup e restauração
 
