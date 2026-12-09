@@ -29,7 +29,7 @@ interface Config {
   exibirNomes: boolean
   turnstileObrigatorio: boolean
   concursos: { id: string; nome: string; ambiente: string; ativo: number; banca: string; orgao: string }[]
-  administradores: { id: string; email: string; nome: string; papel: "admin" | "editor"; ativo: number; ultimo_acesso_em: string | null }[]
+  administradores: { id: string; email: string; nome: string; papel: "admin" | "editor"; ativo: number; ultimo_acesso_em: string | null; login_configurado: number }[]
   cargos: { slug: string; nome: string; regras: RegrasClassificacao | null }[]
 }
 
@@ -68,7 +68,7 @@ function Page() {
       {data.cargos.map((c) => (
         <Regras key={c.slug} slug={c.slug} nome={c.nome} regras={c.regras} disabled={somenteLeitura} />
       ))}
-      <Administradores admins={data.administradores} disabled={somenteLeitura} meuId={eu?.id} />
+      <Administradores admins={data.administradores} disabled={somenteLeitura} meuId={eu?.id} loginPorSenha={eu?.modo === "senha"} />
     </div>
   )
 }
@@ -237,17 +237,23 @@ function Regras({ slug, nome, regras, disabled }: { slug: string; nome: string; 
   )
 }
 
-function Administradores({ admins, disabled, meuId }: { admins: Config["administradores"]; disabled: boolean; meuId?: string }) {
+function Administradores({ admins, disabled, meuId, loginPorSenha }: { admins: Config["administradores"]; disabled: boolean; meuId?: string; loginPorSenha: boolean }) {
   const [email, setEmail] = useState("")
   const [nome, setNome] = useState("")
   const [papel, setPapel] = useState<"admin" | "editor">("editor")
   const incluir = useAdminMutation(() => api("/admin/administradores", { method: "POST", body: { email, nome, papel } }), "Administrador incluído.")
   const alterar = useAdminMutation(({ id, ativo }: { id: string; ativo: boolean }) => api(`/admin/administradores/${id}`, { method: "PATCH", body: { ativo } }), "Acesso atualizado.")
+  const [link, setLink] = useState<{ nome: string; url: string } | null>(null)
+  const convite = useAdminMutation((id: string) => api<{ url: string }>(`/admin/administradores/${id}/convite`, { method: "POST" }), "Link de acesso gerado.")
   return (
     <Card className="gap-3 py-4">
       <CardHeader className="px-4">
         <CardTitle className="text-base">Administradores</CardTitle>
-        <CardDescription>Além desta lista, o e-mail precisa estar liberado na política do Cloudflare Access (com MFA).</CardDescription>
+        <CardDescription>
+          {loginPorSenha
+            ? "Cada pessoa entra com e-mail, senha e código do aplicativo autenticador. Gere um link de acesso para o primeiro login ou para redefinir a senha (vale 48 horas e um único uso)."
+            : "Além desta lista, o e-mail precisa estar liberado na política do Cloudflare Access (com MFA)."}
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 px-4">
         <Table>
@@ -256,6 +262,7 @@ function Administradores({ admins, disabled, meuId }: { admins: Config["administ
               <TableHead>Nome</TableHead>
               <TableHead>Papel</TableHead>
               <TableHead>Último acesso</TableHead>
+              {loginPorSenha && <TableHead>Login</TableHead>}
               <TableHead>Ativo</TableHead>
             </TableRow>
           </TableHeader>
@@ -268,6 +275,22 @@ function Administradores({ admins, disabled, meuId }: { admins: Config["administ
                 </TableCell>
                 <TableCell className="capitalize">{a.papel}</TableCell>
                 <TableCell className="text-xs">{formatDateTime(a.ultimo_acesso_em)}</TableCell>
+                {loginPorSenha && (
+                  <TableCell className="space-y-1">
+                    <Badge variant={a.login_configurado ? "secondary" : "outline"}>{a.login_configurado ? "Configurado" : "Pendente"}</Badge>
+                    {!disabled && a.ativo === 1 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="block"
+                        disabled={convite.isPending}
+                        onClick={() => convite.mutate(a.id, { onSuccess: (r) => setLink({ nome: a.nome, url: r.url }) })}
+                      >
+                        {a.login_configurado ? "Redefinir acesso" : "Gerar link de acesso"}
+                      </Button>
+                    )}
+                  </TableCell>
+                )}
                 <TableCell>
                   <Switch checked={a.ativo === 1} disabled={disabled || a.id === meuId} onCheckedChange={(v) => alterar.mutate({ id: a.id, ativo: v })} />
                 </TableCell>
@@ -275,6 +298,19 @@ function Administradores({ admins, disabled, meuId }: { admins: Config["administ
             ))}
           </TableBody>
         </Table>
+        {link && (
+          <div className="bg-muted/50 space-y-2 rounded-md border p-3 text-sm">
+            <p>
+              Link de acesso de <strong>{link.nome}</strong>. Envie só para essa pessoa: ele vale 48 horas e funciona uma única vez.
+            </p>
+            <div className="flex gap-2">
+              <Input readOnly value={link.url} onFocus={(e) => e.currentTarget.select()} aria-label="Link de acesso" />
+              <Button variant="outline" onClick={() => void navigator.clipboard.writeText(link.url)}>
+                Copiar
+              </Button>
+            </div>
+          </div>
+        )}
         {!disabled && (
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr_140px_auto]">
             <Input placeholder="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />

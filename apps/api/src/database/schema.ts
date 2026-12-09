@@ -314,7 +314,33 @@ export const administradores = sqliteTable("administradores", {
   ativo: integer("ativo", { mode: "boolean" }).notNull().default(true),
   criadoEm: criadoEm(),
   ultimoAcessoEm: text("ultimo_acesso_em"),
+  /** Login próprio (alternativa ao Cloudflare Access): PBKDF2-SHA256 da senha. */
+  senhaHash: text("senha_hash"),
+  /** Segredo TOTP (base32) do aplicativo autenticador. */
+  totpSegredo: text("totp_segredo"),
+  /** Último passo TOTP aceito, para impedir reutilização do mesmo código. */
+  totpUltimoPasso: integer("totp_ultimo_passo"),
+  falhasLogin: integer("falhas_login").notNull().default(0),
+  bloqueadoAte: text("bloqueado_ate"),
+  /** Convite de primeiro acesso / redefinição: SHA-256 do token, validade e segredo TOTP pendente. */
+  conviteHash: text("convite_hash").unique(),
+  conviteExpiraEm: text("convite_expira_em"),
+  conviteTotp: text("convite_totp"),
 })
+
+export const sessoesAdmin = sqliteTable(
+  "sessoes_admin",
+  {
+    id: text("id").primaryKey(),
+    adminId: text("admin_id")
+      .notNull()
+      .references(() => administradores.id, { onDelete: "cascade" }),
+    criadaEm: text("criada_em").notNull().default(agora),
+    expiraEm: text("expira_em").notNull(),
+    revogadaEm: text("revogada_em"),
+  },
+  (t) => [index("sessoes_admin_admin_idx").on(t.adminId), index("sessoes_admin_expira_idx").on(t.expiraEm)],
+)
 
 export const logsAuditoria = sqliteTable(
   "logs_auditoria",

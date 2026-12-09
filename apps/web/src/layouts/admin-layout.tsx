@@ -6,10 +6,17 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { adminEuQuery } from "@/features/admin/api"
+import { api } from "@/lib/api"
 import { AppSidebar } from "./app-sidebar"
 import { ADMIN_NAV, PAGE_TITLES } from "./nav"
 
-/** Layout administrativo. A autenticação real é feita pelo Cloudflare Access antes de chegar aqui. */
+/** Layout administrativo. A autenticação é feita pela API (Cloudflare Access ou login próprio com senha + 2FA). */
+async function sair(modo: "access" | "senha" | "dev") {
+  if (modo === "access") return window.location.assign("/cdn-cgi/access/logout")
+  if (modo === "senha") await api("/admin/auth/sair", { method: "POST" }).catch(() => undefined)
+  window.location.assign(modo === "senha" ? "/admin/entrar" : "/")
+}
+
 export function AdminLayout() {
   const { data: eu } = useSuspenseQuery(adminEuQuery)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -21,7 +28,7 @@ export function AdminLayout() {
         groupLabel="Administração"
         homeTo="/admin"
         logoutLabel="Sair do painel"
-        onLogout={() => window.location.assign("/cdn-cgi/access/logout")}
+        onLogout={() => void sair(eu.modo)}
       />
       <SidebarInset className="min-w-0">
         <header className="bg-background/90 supports-[backdrop-filter]:bg-background/75 sticky top-0 z-30 flex h-14 items-center gap-2 border-b px-3 backdrop-blur md:px-4">
