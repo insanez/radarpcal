@@ -79,8 +79,8 @@ function nomeExibido(ctx: Contexto, nome: string, inscricao: string, anonimizado
   return nome
 }
 
-export async function ranking(env: Env, f: FiltrosRanking, candidatoId: string) {
-  const ctx = await contexto(env)
+export async function ranking(env: Env, concursoId: string, f: FiltrosRanking, candidatoId: string | null) {
+  const ctx = await contexto(env, concursoId)
   const cargo = cargoPorSlug(ctx, f.cargo)
   const versao = cargo.versaoAtiva
   if (!versao) return { linhas: [], total: 0, pagina: 1, porPagina: f.porPagina, versao: null, cortes: null }
@@ -132,7 +132,7 @@ export async function ranking(env: Env, f: FiltrosRanking, candidatoId: string) 
   }
 
   return {
-    linhas: corpo.linhas.map(({ _id, ...l }) => ({ ...l, propria: _id === candidatoId })),
+    linhas: corpo.linhas.map(({ _id, ...l }) => ({ ...l, propria: candidatoId !== null && _id === candidatoId })),
     total: corpo.total,
     pagina: f.pagina,
     porPagina: f.porPagina,
@@ -148,8 +148,8 @@ function serializar(f: FiltrosRanking): Record<string, string> {
 }
 
 /** Página em que o candidato aparece com os filtros/ordem informados. */
-export async function minhaPagina(env: Env, f: FiltrosRanking, candidatoId: string): Promise<{ pagina: number; linha: number } | null> {
-  const ctx = await contexto(env)
+export async function minhaPagina(env: Env, concursoId: string, f: FiltrosRanking, candidatoId: string): Promise<{ pagina: number; linha: number } | null> {
+  const ctx = await contexto(env, concursoId)
   const cargo = cargoPorSlug(ctx, f.cargo)
   if (!cargo.versaoAtiva) return null
   const w = where(cargo.versaoAtiva.id, f)
@@ -220,16 +220,16 @@ export function etapaAtualEProxima(etapas: EtapaDTO[]) {
   return { atual, proxima }
 }
 
-export async function cronograma(env: Env, cargoSlug: CargoSlug) {
-  const ctx = await contexto(env)
+export async function cronograma(env: Env, concursoId: string, cargoSlug: CargoSlug) {
+  const ctx = await contexto(env, concursoId)
   const cargo = cargoPorSlug(ctx, cargoSlug)
   const etapas = await etapasDoCargo(env, ctx, cargo)
   const { atual, proxima } = etapaAtualEProxima(etapas)
   return { etapas, atualId: atual?.id ?? null, proximaId: proxima?.id ?? null }
 }
 
-export async function painel(env: Env, candidatoId: string) {
-  const ctx = await contexto(env)
+export async function painel(env: Env, concursoId: string, candidatoId: string) {
+  const ctx = await contexto(env, concursoId)
   const cand = await env.DB.prepare("SELECT id, cargo_id, nome, inscricao, modalidades, situacao, anonimizado FROM candidatos WHERE id = ?")
     .bind(candidatoId)
     .first<{ id: string; cargo_id: string; nome: string; inscricao: string; modalidades: string; situacao: Situacao; anonimizado: number }>()
@@ -303,8 +303,8 @@ export async function painel(env: Env, candidatoId: string) {
   }
 }
 
-export async function evolucao(env: Env, candidatoId: string) {
-  const ctx = await contexto(env)
+export async function evolucao(env: Env, concursoId: string, candidatoId: string) {
+  const ctx = await contexto(env, concursoId)
   const cand = await env.DB.prepare("SELECT cargo_id FROM candidatos WHERE id = ?").bind(candidatoId).first<{ cargo_id: string }>()
   if (!cand) throw naoEncontrado()
   const cargo = cargoPorId(ctx, cand.cargo_id)
@@ -360,8 +360,8 @@ export async function evolucao(env: Env, candidatoId: string) {
   }
 }
 
-export async function estatisticas(env: Env, cargoSlug: CargoSlug) {
-  const ctx = await contexto(env)
+export async function estatisticas(env: Env, concursoId: string, cargoSlug: CargoSlug) {
+  const ctx = await contexto(env, concursoId)
   const cargo = cargoPorSlug(ctx, cargoSlug)
   const hist = ateAtiva(await historicoEstatisticas(env, cargo.id), cargo.versaoAtiva?.numero)
   const atual = hist.at(-1)?.dados ?? null
@@ -414,8 +414,8 @@ export async function estatisticas(env: Env, cargoSlug: CargoSlug) {
   }
 }
 
-export async function publicacoes(env: Env, f: { busca?: string; categoria?: string; etapa?: string; de?: string; ate?: string; cargo?: CargoSlug }) {
-  const ctx = await contexto(env)
+export async function publicacoes(env: Env, concursoId: string, f: { busca?: string; categoria?: string; etapa?: string; de?: string; ate?: string; cargo?: CargoSlug }) {
+  const ctx = await contexto(env, concursoId)
   const conds = ["p.concurso_id = ?"]
   const params: unknown[] = [ctx.concurso.id]
   if (f.busca) {
@@ -454,8 +454,8 @@ export async function publicacoes(env: Env, f: { busca?: string; categoria?: str
 }
 
 /** Compara dois snapshots históricos do ranking (para o candidato e no agregado). */
-export async function compararVersoes(env: Env, candidatoId: string, a: number, b: number) {
-  const ctx = await contexto(env)
+export async function compararVersoes(env: Env, concursoId: string, candidatoId: string, a: number, b: number) {
+  const ctx = await contexto(env, concursoId)
   const cand = await env.DB.prepare("SELECT cargo_id FROM candidatos WHERE id = ?").bind(candidatoId).first<{ cargo_id: string }>()
   if (!cand) throw naoEncontrado()
   const cargo = cargoPorId(ctx, cand.cargo_id)
@@ -494,8 +494,8 @@ export async function compararVersoes(env: Env, candidatoId: string, a: number, 
   return { a: resumo(va), b: resumo(vb), movimentacao: mov }
 }
 
-export async function listaVersoes(env: Env, candidatoId: string) {
-  const ctx = await contexto(env)
+export async function listaVersoes(env: Env, concursoId: string, candidatoId: string) {
+  const ctx = await contexto(env, concursoId)
   const cand = await env.DB.prepare("SELECT cargo_id FROM candidatos WHERE id = ?").bind(candidatoId).first<{ cargo_id: string }>()
   if (!cand) throw naoEncontrado()
   const cargo = cargoPorId(ctx, cand.cargo_id)
@@ -503,4 +503,45 @@ export async function listaVersoes(env: Env, candidatoId: string) {
     .bind(cargo.id, cargo.versaoAtiva?.numero ?? 0)
     .all<{ numero: number; descricao: string; publicada_em: string }>()
   return r.results
+}
+
+/**
+ * Visão geral do concurso da sessão: dados do edital (vagas, inscritos, provas, regras e
+ * cronograma previsto) e situação dos resultados por cargo. Disponível também para visitantes
+ * e antes de qualquer resultado importado: o que não foi publicado vem como null.
+ */
+export async function visaoGeral(env: Env, concursoId: string) {
+  const ctx = await contexto(env, concursoId)
+  const pubs = await env.DB.prepare("SELECT id, titulo, url, data FROM publicacoes WHERE concurso_id = ?")
+    .bind(ctx.concurso.id)
+    .all<{ id: string; titulo: string; url: string | null; data: string }>()
+  const cargos = await Promise.all(
+    ctx.cargos.map(async (cargo) => {
+      const etapas = await etapasDoCargo(env, ctx, cargo)
+      const { atual, proxima } = etapaAtualEProxima(etapas)
+      const stats = cargo.versaoAtiva ? await estatisticasVersao(env, cargo.versaoAtiva.id) : null
+      return {
+        slug: cargo.slug,
+        nome: cargo.nome,
+        vagas: cargo.regras ? { vagas: cargo.regras.vagas, cadastroReserva: cargo.regras.cadastroReserva } : null,
+        versaoAtiva: cargo.versaoAtiva ? { numero: cargo.versaoAtiva.numero, descricao: cargo.versaoAtiva.descricao, publicadaEm: cargo.versaoAtiva.publicadaEm } : null,
+        concorrendo: stats?.concorrendo ?? null,
+        etapaAtual: atual ? { nome: atual.nome, status: atual.status, dataResultadoPrevista: atual.dataResultadoPrevista } : null,
+        proximaEtapa: proxima ? { nome: proxima.nome, dataInicio: proxima.dataInicio } : null,
+      }
+    }),
+  )
+  return {
+    concurso: {
+      slug: ctx.concurso.slug,
+      nome: ctx.concurso.nome,
+      orgao: ctx.concurso.orgao,
+      banca: ctx.concurso.banca,
+      ambiente: ctx.concurso.ambiente,
+    },
+    info: ctx.concurso.info,
+    temResultados: ctx.cargos.some((c) => c.versaoAtiva !== null),
+    cargos,
+    publicacoes: Object.fromEntries(pubs.results.map((p) => [p.id, p])),
+  }
 }

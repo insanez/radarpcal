@@ -200,9 +200,11 @@ function Page() {
           </>
         }
         actions={
-          <Button onClick={() => void irParaMinhaPosicao()} size="sm">
-            <CrosshairIcon /> Minha posição
-          </Button>
+          sessao?.visitante ? undefined : (
+            <Button onClick={() => void irParaMinhaPosicao()} size="sm">
+              <CrosshairIcon /> Minha posição
+            </Button>
+          )
         }
       />
 

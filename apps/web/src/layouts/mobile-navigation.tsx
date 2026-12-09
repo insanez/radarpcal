@@ -10,8 +10,11 @@ import { MOBILE_PRIMARY, type NavItem } from "./nav"
 export function MobileNavigation({ items, onLogout }: { items: NavItem[]; onLogout: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const [open, setOpen] = useState(false)
-  const primary = MOBILE_PRIMARY.map((to) => items.find((i) => i.to === to)!).filter(Boolean)
-  const secondary = items.filter((i) => !MOBILE_PRIMARY.includes(i.to))
+  // Até 4 atalhos fixos, na ordem de preferência, entre os itens disponíveis para esta sessão.
+  const primary = MOBILE_PRIMARY.map((to) => items.find((i) => i.to === to))
+    .filter((i): i is NavItem => Boolean(i))
+    .slice(0, 4)
+  const secondary = items.filter((i) => !primary.includes(i))
   const secondaryActive = secondary.some((i) => pathname === i.to)
 
   const itemClass = (active: boolean) =>

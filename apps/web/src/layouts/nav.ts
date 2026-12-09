@@ -6,6 +6,7 @@ import {
   DatabaseIcon,
   FileTextIcon,
   FileUpIcon,
+  InfoIcon,
   HistoryIcon,
   LayoutDashboardIcon,
   LineChartIcon,
@@ -26,6 +27,7 @@ export interface NavItem {
 
 export const CANDIDATE_NAV: NavItem[] = [
   { to: "/painel", label: "Meu painel", short: "Painel", icon: LayoutDashboardIcon },
+  { to: "/concurso", label: "Sobre o concurso", short: "Concurso", icon: InfoIcon },
   { to: "/ranking", label: "Ranking geral", short: "Ranking", icon: ListOrderedIcon },
   { to: "/estatisticas", label: "Estatísticas", short: "Estatísticas", icon: BarChart3Icon },
   { to: "/evolucao", label: "Evolução", icon: LineChartIcon },
@@ -34,8 +36,16 @@ export const CANDIDATE_NAV: NavItem[] = [
   { to: "/publicacoes", label: "Publicações oficiais", icon: FileTextIcon },
 ]
 
+/** Telas pessoais, que só existem para quem entrou com o número de inscrição. */
+export const SOMENTE_COM_INSCRICAO: NavItem["to"][] = ["/painel", "/evolucao"]
+
+/** Navegação do candidato; visitantes (sem inscrição) não veem as telas pessoais. */
+export function navCandidato(visitante: boolean): NavItem[] {
+  return visitante ? CANDIDATE_NAV.filter((i) => !SOMENTE_COM_INSCRICAO.includes(i.to)) : CANDIDATE_NAV
+}
+
 /** Itens fixos da navegação inferior no celular; o restante fica em "Mais". */
-export const MOBILE_PRIMARY: NavItem["to"][] = ["/painel", "/ranking", "/estatisticas", "/simulador"]
+export const MOBILE_PRIMARY: NavItem["to"][] = ["/painel", "/concurso", "/ranking", "/estatisticas", "/simulador"]
 
 export const ADMIN_NAV: NavItem[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboardIcon },

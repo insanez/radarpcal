@@ -1,0 +1,166 @@
+{
+  "$comentario": "Concurso PCAL 2026 (Cebraspe, evento PC_AL_26). Tudo aqui foi transcrito de documentos oficiais publicados em https://www.cebraspe.org.br/concursos/pc_al_26 até 09/12/2026; cada bloco cita a fonte. Nada é estimado. Para atualizar, edite este arquivo e rode `pnpm oficial:pcal2026` para gerar uma nova migration.",
+  "concurso": {
+    "id": "conc_pcal2026",
+    "slug": "pcal-2026",
+    "nome": "PCAL 2026",
+    "orgao": "Polícia Civil do Estado de Alagoas",
+    "banca": "Cebraspe",
+    "api": "https://apis.cebraspe.org.br/cebraspe/eventos/PC_AL_26",
+    "cdn": "https://cdn.cebraspe.org.br/concursos/PC_AL_26/arquivos/"
+  },
+  "cargos": [
+    {
+      "slug": "agente",
+      "nome": "Agente de Polícia Civil",
+      "limites": { "objetivaMax": 500, "discursivaMax": 500 },
+      "regras": {
+        "pesos": { "objetiva": 1, "discursiva": 1 },
+        "criteriosDesempate": ["maior_idade"],
+        "vagas": { "ampla": 48, "negros": 13, "pcd": 4 },
+        "cadastroReserva": { "ampla": 48, "negros": 13, "pcd": 4 },
+        "reverterVagasNaoPreenchidas": true
+      },
+      "fonteRegras": "Edital nº 1 (abertura): itens 4.1 (vagas), 8.11.7 (NFPO), 9.1 (discursiva, 5,00 pontos), 16.1 (NFPE = NFPO + NPD), 16.2.1 (reversão) e 16.8.1 (desempate). Os demais critérios de desempate (P2, acertos, jurado) dependem de dados não publicados nas listas e ficam como pendentes."
+    },
+    {
+      "slug": "escrivao",
+      "nome": "Escrivão de Polícia Civil",
+      "limites": { "objetivaMax": 500, "discursivaMax": 500 },
+      "regras": {
+        "pesos": { "objetiva": 1, "discursiva": 1 },
+        "criteriosDesempate": ["maior_idade"],
+        "vagas": { "ampla": 63, "negros": 17, "pcd": 5 },
+        "cadastroReserva": { "ampla": 63, "negros": 17, "pcd": 5 },
+        "reverterVagasNaoPreenchidas": true
+      },
+      "fonteRegras": "Edital nº 1 (abertura): itens 4.1 (vagas), 8.11.7 (NFPO), 9.1 (discursiva, 5,00 pontos), 16.1 (NFPE = NFPO + NPD), 16.2.1 (reversão) e 16.8.1 (desempate). Os demais critérios de desempate (P2, acertos, jurado) dependem de dados não publicados nas listas e ficam como pendentes."
+    }
+  ],
+  "publicacoes": [
+    { "id": "pcal26-pub-edital-1", "numero": "1", "data": "2026-07-03", "categoria": "edital", "titulo": "Edital nº 1 – Abertura", "descricao": "Edital de abertura (2 de julho de 2026): cargos, vagas, etapas, critérios de avaliação e cronograma previsto (Anexo I).", "arquivo": "5D5AD5B60F3E7BDD8865B1E3FB9965D652ADB351313D202E409B68BE1CEEFCC5.pdf" },
+    { "id": "pcal26-pub-impugnacoes", "numero": null, "data": "2026-07-30", "categoria": "comunicado", "titulo": "Respostas às impugnações", "descricao": "Respostas às impugnações ao edital de abertura (subitem 1.7).", "arquivo": "6A49DD474DE7CB4EDA830AD57223EB8C7B374F37523380F4FA81145C63D879FE.pdf" },
+    { "id": "pcal26-pub-edital-2", "numero": "2", "data": "2026-08-26", "categoria": "edital", "titulo": "Edital nº 2 – Relação provisória de isenção da taxa de inscrição deferida", "descricao": null, "arquivo": "59D8CA129D74535F381B238EE634A172B49D02378DE130DB629922F9F2A62BD4.pdf" },
+    { "id": "pcal26-pub-edital-3", "numero": "3", "data": "2026-09-10", "categoria": "edital", "titulo": "Edital nº 3 – Relação final de isenção da taxa de inscrição deferida", "descricao": null, "arquivo": "C50650F2F5415638197991BA2A4606574355768B0653607F0A163D26954E229F.pdf" },
+    { "id": "pcal26-pub-edital-4", "numero": "4", "data": "2026-09-17", "categoria": "retificacao", "titulo": "Edital nº 4 – Retificação da relação final de isenção (Edital nº 3)", "descricao": null, "arquivo": "CD85E7D3BDDF018AF4517B2CD07D02FDC041761D27E50E45A7A961F24DE77E6F.pdf" },
+    { "id": "pcal26-pub-pcd-provisoria", "numero": null, "data": "2026-10-02", "categoria": "comunicado", "titulo": "Relação provisória de inscrições deferidas para as vagas de pessoas com deficiência", "descricao": null, "arquivo": "09136359A35C620AF39465961C739B8A9D2DD0993C611EDF9645FD78CA42C536.pdf" },
+    { "id": "pcal26-pub-lactantes-provisoria", "numero": null, "data": "2026-10-02", "categoria": "comunicado", "titulo": "Relação provisória de atendimento especializado para lactantes deferido", "descricao": null, "arquivo": "55C304BD136FB8A0AB7BF1864A1B02320F38199D317242A74EA029169A31D440.pdf" },
+    { "id": "pcal26-pub-pcd-final", "numero": null, "data": "2026-10-22", "categoria": "comunicado", "titulo": "Relação final de inscrições deferidas para as vagas de pessoas com deficiência", "descricao": null, "arquivo": "91801F730C6FEACE69FA20E62EAB5594FAD3AED10481DEDBC507E511F07D7D94.pdf" },
+    { "id": "pcal26-pub-lactantes-final", "numero": null, "data": "2026-10-22", "categoria": "comunicado", "titulo": "Relação final de atendimento especializado para lactantes deferido", "descricao": null, "arquivo": "276D91EEE6BFE2F21CDBF4519020FB430AB1075E87113D4380AD8E36E59F14D1.pdf" },
+    { "id": "pcal26-pub-edital-5", "numero": "5", "data": "2026-11-19", "categoria": "edital", "titulo": "Edital nº 5 – Locais de aplicação das provas objetivas e da prova discursiva", "descricao": "Provas em 6/12/2026: portões das 11h30 às 12h30, início às 13h, duração de 4h30 (horário local).", "etapa": "pcal26-etapa-objetiva", "arquivo": "618C7B14094304BF250D47556C028EFBF1A64BC64FBCEA6AAF511DC7E65BAF07.pdf" },
+    { "id": "pcal26-pub-inscritos", "numero": null, "data": "2026-11-27", "categoria": "comunicado", "titulo": "Quantitativo de inscritos por sistema de concorrência", "descricao": "Agente: 9.035 inscritos (266 autodeclarados PcD e 2.204 PPIQ). Escrivão: 3.917 inscritos (137 PcD e 917 PPIQ).", "arquivo": "D5933BECEEB3915B44EA5D72BDBA94A5A841AA86222CB5B72A7927CAEA9776DE.pdf" },
+    { "id": "pcal26-pub-discursiva-agente", "numero": null, "data": "2026-12-08", "categoria": "comunicado", "titulo": "Prova discursiva – Cargo 1 (Agente)", "descricao": null, "cargos": ["agente"], "etapa": "pcal26-etapa-discursiva", "arquivo": "E0A923BC1F50E5A3A2D899351E4D9EBED536B0E18FCD5CEE63D612BB02C52BB6.pdf" },
+    { "id": "pcal26-pub-discursiva-escrivao", "numero": null, "data": "2026-12-08", "categoria": "comunicado", "titulo": "Prova discursiva – Cargo 2 (Escrivão)", "descricao": null, "cargos": ["escrivao"], "etapa": "pcal26-etapa-discursiva", "arquivo": "925EB6D4E382C9E41C17F27BFDD229DAECFDAB2CCA53FF435FF801364CD9F95E.pdf" },
+    { "id": "pcal26-pub-padrao-agente", "numero": null, "data": "2026-12-08", "categoria": "comunicado", "titulo": "Padrão preliminar de resposta – Prova discursiva – Cargo 1 (Agente)", "descricao": null, "cargos": ["agente"], "etapa": "pcal26-etapa-discursiva", "arquivo": "0899AD5CFAAD740D83CDB823F21456E447C1CF1F95D74D3E2C1C4F20C49C54F8.pdf" },
+    { "id": "pcal26-pub-padrao-escrivao", "numero": null, "data": "2026-12-08", "categoria": "comunicado", "titulo": "Padrão preliminar de resposta – Prova discursiva – Cargo 2 (Escrivão)", "descricao": null, "cargos": ["escrivao"], "etapa": "pcal26-etapa-discursiva", "arquivo": "C8BE19ED62BAF437DB5DFD8CBDF099468E9BB21A0E563E4098F30EDF5E1D35E0.pdf" }
+  ],
+  "etapas": [
+    { "id": "pcal26-etapa-objetiva", "tipo": "objetiva", "nome": "Provas objetivas (P1 e P2)", "status": "em_andamento", "dataInicio": "2026-12-06", "dataFim": "2026-12-06", "dataResultadoPrevista": "2027-01-15", "publicacao": "pcal26-pub-edital-5", "descricao": "Aplicadas em 6/12/2026. 120 itens Certo/Errado (P1: 50, P2: 70). Eliminatória e classificatória. Gabaritos preliminares em consulta individual de 8 a 15/12; divulgação prevista para 16/12/2026." },
+    { "id": "pcal26-etapa-discursiva", "tipo": "discursiva", "nome": "Prova discursiva (P3)", "status": "em_andamento", "dataInicio": "2026-12-06", "dataFim": "2026-12-06", "dataResultadoPrevista": "2027-01-15", "publicacao": "pcal26-pub-padrao-agente", "descricao": "Texto dissertativo de até 30 linhas sobre atualidades, valendo 5,00 pontos. Só é corrigida para os aprovados nas objetivas. Aprovação com NPD ≥ 2,50. Padrão preliminar de resposta publicado em 8/12/2026." },
+    { "id": "pcal26-etapa-taf", "tipo": "taf", "nome": "Prova de capacidade física", "status": "aguardando", "descricao": "Eliminatória. Convoca todos os aprovados na prova discursiva (subitem 10.1), junto com o envio da documentação para a investigação social." },
+    { "id": "pcal26-etapa-digitacao", "tipo": "digitacao", "nome": "Prova prática de digitação", "status": "aguardando", "descricao": "Eliminatória, para os aptos na prova de capacidade física (item 11). Vale 10,00 pontos e exige NPPD ≥ 5,00. A nota não entra na nota final." },
+    { "id": "pcal26-etapa-medico", "tipo": "medico", "nome": "Exames laboratoriais e médicos", "status": "aguardando", "descricao": "Eliminatória (item 12). Resultado individual não é exibido; apenas agregados." },
+    { "id": "pcal26-etapa-psicologico", "tipo": "psicologico", "nome": "Avaliação psicológica", "status": "aguardando", "descricao": "Eliminatória (item 13). Resultado individual não é exibido; apenas agregados." },
+    { "id": "pcal26-etapa-investigacao", "tipo": "investigacao_social", "nome": "Investigação social", "status": "aguardando", "descricao": "Eliminatória, de responsabilidade da PC/AL (item 14). Resultado individual não é exibido; apenas agregados." },
+    { "id": "pcal26-etapa-primeira", "tipo": "resultado_final", "nome": "Resultado final na 1ª etapa", "status": "aguardando", "descricao": "NFPE = NFPO + NPD (subitem 16.1), com os critérios de desempate do subitem 16.8.1." },
+    { "id": "pcal26-etapa-curso", "tipo": "curso_formacao", "nome": "Curso de formação policial", "status": "aguardando", "descricao": "2ª etapa, eliminatória e classificatória (item 17). Convoca os classificados dentro das vagas imediatas." },
+    { "id": "pcal26-etapa-final", "tipo": "resultado_final", "nome": "Resultado final no concurso", "status": "aguardando", "descricao": "NFC = (NFPE × 2 + NFCF × 3) ÷ 5 (subitem 18.1)." }
+  ],
+  "info": {
+    "evento": "PC_AL_26",
+    "paginaOficial": "https://www.cebraspe.org.br/concursos/pc_al_26",
+    "atualizadoEm": "2026-12-09",
+    "situacao": "Provas objetivas e discursiva aplicadas em 6/12/2026. Aguardando o resultado final nas objetivas e provisório na discursiva.",
+    "provas": {
+      "data": "2026-12-06",
+      "horario": "Portões das 11h30 às 12h30; início às 13h; duração de 4h30 (horário local)",
+      "cidades": "Arapiraca/AL e Maceió/AL",
+      "itens": [
+        { "codigo": "P1", "nome": "Objetiva – Conhecimentos básicos", "detalhe": "50 itens Certo/Errado: Língua Portuguesa; Tecnologia da Informação e Segurança Cibernética; Raciocínio Lógico-Matemático; Noções de Direitos Humanos; Atualidades e Ética no Serviço Público." },
+        { "codigo": "P2", "nome": "Objetiva – Conhecimentos específicos", "detalhe": "70 itens Certo/Errado: Direito Penal, Processual Penal, Constitucional e Administrativo; Legislação Institucional de Alagoas; Legislação Penal Especial; Contabilidade, Análise Financeira e Crimes contra a Ordem Tributária; Estatística e Análise de Dados; Crimes Cibernéticos e Segurança Digital." },
+        { "codigo": "P3", "nome": "Discursiva", "detalhe": "Texto dissertativo de até 30 linhas sobre atualidades, valendo 5,00 pontos." }
+      ],
+      "fonte": "Edital nº 1, itens 1.3, 7.1, 7.2 e 9.1; Edital nº 5, item 1"
+    },
+    "regras": {
+      "notasMinimas": [
+        "Cada item certo vale +1 ponto e cada item errado vale −1 ponto (ajustado se houver gabarito alterado); item em branco vale 0 (subitem 8.11.2).",
+        "Eliminado quem tiver P1 abaixo de 10 pontos, P2 abaixo de 21 pontos ou P1 + P2 abaixo de 36 pontos, sem itens alterados (M1, M2 e M3 do subitem 8.11.4).",
+        "Só tem a discursiva corrigida quem estiver entre os aprovados nas objetivas por modalidade (subitem 8.11.6).",
+        "Discursiva: aprovado com NPD ≥ 2,50 de 5,00 (subitem 9.7.6)."
+      ],
+      "notaFinal": [
+        "Nota final nas objetivas: NFPO = (NP1 + NP2) ÷ 24, até 5,00 (subitem 8.11.7).",
+        "Nota final na 1ª etapa: NFPE = NFPO + NPD, até 10,00 (subitem 16.1).",
+        "Nota final no concurso: NFC = (NFPE × 2 + NFCF × 3) ÷ 5, em que NFCF é a nota no curso de formação (subitem 18.1)."
+      ],
+      "desempate": [
+        "Maior idade (art. 12, § 7º, da Lei Estadual nº 7.858/2016)",
+        "Maior nota na prova objetiva de conhecimentos específicos (P2)",
+        "Maior número de acertos na P2",
+        "Maior nota na prova discursiva (P3)",
+        "Maior número de acertos na P1",
+        "Ter exercido a função de jurado"
+      ],
+      "fonte": "Edital nº 1, itens 8.11, 9.7, 16 e 18"
+    },
+    "cargos": {
+      "agente": {
+        "nomeOficial": "Cargo 1: Agente de Polícia Civil",
+        "requisitos": "Diploma de nível superior em qualquer área e CNH categoria B ou superior.",
+        "remuneracao": "R$ 5.318,63",
+        "jornada": "40 horas semanais",
+        "vagas": {
+          "imediatas": { "ac": 48, "pcd": 4, "ppiq": 13, "total": 65 },
+          "cadastroReserva": { "ac": 48, "pcd": 4, "ppiq": 13, "total": 65 },
+          "fonte": "Edital nº 1, item 4.1"
+        },
+        "aprovadosObjetivas": { "ac": 288, "pcd": 24, "ppiq": 78, "fonte": "Edital nº 1, subitem 8.11.6" },
+        "inscritos": { "total": 9035, "autodeclaradosPcd": 266, "autodeclaradosPpiq": 2204, "fonte": "Quantitativo de inscritos por sistema de concorrência", "data": "2026-11-27" }
+      },
+      "escrivao": {
+        "nomeOficial": "Cargo 2: Escrivão de Polícia Civil",
+        "requisitos": "Diploma de nível superior em qualquer área e certificado de conclusão de curso de digitação.",
+        "remuneracao": "R$ 5.318,63",
+        "jornada": "40 horas semanais",
+        "vagas": {
+          "imediatas": { "ac": 63, "pcd": 5, "ppiq": 17, "total": 85 },
+          "cadastroReserva": { "ac": 63, "pcd": 5, "ppiq": 17, "total": 85 },
+          "fonte": "Edital nº 1, item 4.1"
+        },
+        "aprovadosObjetivas": { "ac": 378, "pcd": 30, "ppiq": 102, "fonte": "Edital nº 1, subitem 8.11.6" },
+        "inscritos": { "total": 3917, "autodeclaradosPcd": 137, "autodeclaradosPpiq": 917, "fonte": "Quantitativo de inscritos por sistema de concorrência", "data": "2026-11-27" }
+      }
+    },
+    "cronograma": {
+      "fonte": "Edital nº 1, Anexo I (cronograma previsto)",
+      "observacao": "Datas previstas no edital e passíveis de alteração por novo edital. As etapas seguintes ao resultado das objetivas ainda não têm data publicada.",
+      "itens": [
+        { "atividade": "Impugnação ao edital", "inicio": "2026-07-06", "fim": "2026-07-10" },
+        { "atividade": "Respostas às impugnações", "inicio": "2026-07-29", "fim": "2026-07-29", "publicacaoId": "pcal26-pub-impugnacoes" },
+        { "atividade": "Solicitação de isenção da taxa de inscrição", "inicio": "2026-08-03", "fim": "2026-08-14" },
+        { "atividade": "Inscrições", "inicio": "2026-08-03", "fim": "2026-09-11" },
+        { "atividade": "Relação provisória de isenções deferidas", "inicio": "2026-08-26", "fim": "2026-08-26", "publicacaoId": "pcal26-pub-edital-2" },
+        { "atividade": "Recursos contra o indeferimento da isenção", "inicio": "2026-08-27", "fim": "2026-08-28" },
+        { "atividade": "Relação final de isenções deferidas", "inicio": "2026-09-10", "fim": "2026-09-10", "publicacaoId": "pcal26-pub-edital-3" },
+        { "atividade": "Verificação e reenvio da foto da inscrição", "inicio": "2026-09-12", "fim": "2026-09-12" },
+        { "atividade": "Último dia para pagar a taxa de inscrição", "inicio": "2026-09-14", "fim": "2026-09-14" },
+        { "atividade": "Relações provisórias de PcD e de lactantes", "inicio": "2026-10-02", "fim": "2026-10-02", "publicacaoId": "pcal26-pub-pcd-provisoria" },
+        { "atividade": "Recursos contra atendimento especializado e relação de PcD", "inicio": "2026-10-05", "fim": "2026-10-06" },
+        { "atividade": "Relações finais de PcD e de lactantes", "inicio": "2026-10-22", "fim": "2026-10-22", "publicacaoId": "pcal26-pub-pcd-final" },
+        { "atividade": "Edital de locais de prova", "inicio": "2026-11-19", "fim": "2026-11-19", "publicacaoId": "pcal26-pub-edital-5" },
+        { "atividade": "Aplicação das provas objetivas e discursiva", "inicio": "2026-12-06", "fim": "2026-12-06" },
+        { "atividade": "Padrão preliminar de resposta da discursiva", "inicio": "2026-12-08", "fim": "2026-12-08", "publicacaoId": "pcal26-pub-padrao-agente" },
+        { "atividade": "Consulta individual aos gabaritos preliminares das objetivas", "inicio": "2026-12-08", "fim": "2026-12-15" },
+        { "atividade": "Recursos contra gabaritos e padrão de resposta", "inicio": "2026-12-09", "fim": "2026-12-15" },
+        { "atividade": "Divulgação dos gabaritos preliminares das objetivas", "inicio": "2026-12-16", "fim": "2026-12-16" },
+        { "atividade": "Resultado final nas objetivas e provisório na discursiva", "inicio": "2027-01-15", "fim": "2027-01-15" }
+      ]
+    },
+    "proximaPublicacao": {
+      "titulo": "Resultado final nas provas objetivas e provisório na prova discursiva",
+      "dataPrevista": "2027-01-15",
+      "fonte": "Edital nº 1, Anexo I"
+    }
+  }
+}

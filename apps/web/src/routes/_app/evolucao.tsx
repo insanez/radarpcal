@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 import { ExternalLinkIcon, LineChartIcon } from "lucide-react"
 import { useState } from "react"
 import { EmpateHint } from "@/components/empate-hint"
@@ -19,6 +19,9 @@ import type { Comparacao } from "@/features/candidato/types"
 import { formatDate, formatInt, formatScore, formatSigned } from "@/lib/format"
 
 export const Route = createFileRoute("/_app/evolucao")({
+  beforeLoad: ({ context }) => {
+    if (context.sessao.visitante) throw redirect({ to: "/concurso", replace: true })
+  },
   loader: ({ context }) => context.queryClient.ensureQueryData(evolucaoQuery),
   pendingComponent: () => <LoadingSkeleton />,
   component: Page,
