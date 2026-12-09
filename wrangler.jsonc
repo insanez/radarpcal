@@ -47,7 +47,7 @@
         {
           "binding": "DB",
           "database_name": "radar-pcal",
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "c866ce7f-f003-43c6-b28c-1d0446ebbd35",
           "migrations_dir": "migrations"
         }
       ],
