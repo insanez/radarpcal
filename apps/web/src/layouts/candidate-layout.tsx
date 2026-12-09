@@ -29,7 +29,7 @@ export function CandidateLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const logout = useLogout()
   useVisita(pathname)
-  const title = PAGE_TITLES[pathname] ?? "Radar PCAL"
+  const title = PAGE_TITLES[pathname] ?? "Radar Policial"
   if (!sessao) return null
   const nav = navCandidato(sessao.visitante)
   const cand = sessao.candidato

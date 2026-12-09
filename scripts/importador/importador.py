@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Ferramenta auxiliar LOCAL de importação do Radar PCAL.
+Ferramenta auxiliar LOCAL de importação do Radar Policial.
 
 Converte editais de resultado do Cebraspe (PDF) em arquivos JSON estruturados
 ("radar-importacao-v1"), prontos para envio no painel administrativo
@@ -203,7 +203,7 @@ def cmd_converter(a: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Ferramenta auxiliar de importação do Radar PCAL (PDF/CSV → JSON).")
+    p = argparse.ArgumentParser(description="Ferramenta auxiliar de importação do Radar Policial (PDF/CSV → JSON).")
     sub = p.add_subparsers(dest="comando", required=True)
 
     pi = sub.add_parser("inspecionar", help="Lista as seções/listas reconhecidas em um PDF do Cebraspe")
