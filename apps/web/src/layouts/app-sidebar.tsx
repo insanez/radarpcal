@@ -36,7 +36,7 @@ export function AppSidebar({
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader className="h-14 justify-center border-b border-sidebar-border px-3">
-        <Link to={homeTo} className="flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring" aria-label="Radar PCAL 2026 — Início">
+        <Link to={homeTo} className="flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring" aria-label="Radar Policial — Início">
           <Logo className="group-data-[collapsible=icon]:[&>div]:hidden" />
         </Link>
       </SidebarHeader>

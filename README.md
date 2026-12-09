@@ -1,8 +1,8 @@
-# Radar PCAL 2026
+# Radar Policial
 
-Plataforma independente para acompanhar a classificação do concurso da Polícia Civil de Alagoas (cargos de **Agente** e **Escrivão**). Os dados vêm exclusivamente de publicações oficiais da banca e do Diário Oficial.
+Plataforma independente para acompanhar a classificação em concursos policiais. O primeiro concurso acompanhado é o **PCAL 2026**, da Polícia Civil de Alagoas (cargos de **Agente** e **Escrivão**); outros, como o PCPE 2023, podem ser adicionados. Os dados vêm exclusivamente de publicações oficiais das bancas e dos Diários Oficiais.
 
-> **Aviso.** A plataforma não pertence à Polícia Civil de Alagoas nem ao Cebraspe e não usa símbolos oficiais. Em caso de divergência, prevalecem os documentos oficiais.
+> **Aviso.** A plataforma não pertence a nenhuma polícia, governo ou banca (como a Polícia Civil de Alagoas ou o Cebraspe) e não usa símbolos oficiais. Em caso de divergência, prevalecem os documentos oficiais.
 
 ## Sumário
 
@@ -252,6 +252,8 @@ pnpm exec wrangler d1 execute DB --remote --env production --file scripts/refere
 ```bash
 pnpm deploy
 ```
+
+Os recursos na Cloudflare (Worker, D1 e R2) continuam com o nome técnico `radar-pcal`, para não quebrar o deploy existente.
 
 Associe um domínio próprio ao Worker em **Workers → radar-pcal → Settings → Domains & Routes**. Antes de divulgar, confira se `/admin` pede o login do Access.
 

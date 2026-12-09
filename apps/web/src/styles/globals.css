@@ -4,7 +4,7 @@
 @import "@fontsource-variable/geist-mono";
 
 /*
- * Radar PCAL 2026 — design tokens.
+ * Radar Policial — design tokens.
  * Todas as cores da interface derivam destas variáveis (padrão shadcn/ui).
  * Alterar um token aqui altera o tema inteiro.
  * O modo escuro é o padrão; o modo claro é aplicado pela classe `.light` no <html>.

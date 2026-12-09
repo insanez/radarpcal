@@ -82,9 +82,9 @@ function AccessPage() {
         <div className="w-full max-w-[420px] animate-fade-in space-y-6">
           <header className="flex flex-col items-center text-center">
             <LogoMark className="mb-3 size-12" />
-            <h1 className="text-2xl font-semibold tracking-tight">Radar PCAL 2026</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Radar Policial</h1>
             <p className="text-muted-foreground mt-1.5 max-w-sm text-sm text-balance">
-              Acompanhe sua classificação, evolução e estatísticas do concurso da Polícia Civil de Alagoas.
+              Acompanhe sua classificação, evolução e estatísticas em concursos policiais. Concurso atual: PCAL 2026 (Polícia Civil de Alagoas).
             </p>
           </header>
 
@@ -199,7 +199,7 @@ function AccessPage() {
             </li>
             <li className="flex gap-2">
               <ShieldCheckIcon className="text-warning mt-px size-3.5 shrink-0" aria-hidden="true" />
-              <span>Plataforma independente, sem vínculo com a Polícia Civil, o Governo de Alagoas ou a banca organizadora.</span>
+              <span>Plataforma independente, sem vínculo com as polícias, os governos estaduais ou as bancas organizadoras.</span>
             </li>
           </ul>
           <p className="text-center text-xs">

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 
-/** Marca própria do Radar PCAL 2026 — sem símbolos oficiais de órgãos públicos ou bancas. */
+/** Marca própria do Radar Policial — sem símbolos oficiais de órgãos públicos ou bancas. */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" className={cn("size-8 shrink-0", className)}>
@@ -20,8 +20,8 @@ export function Logo({ className, compact = false }: { className?: string; compa
       <LogoMark />
       {!compact && (
         <div className="grid leading-tight">
-          <span className="text-sm font-semibold tracking-tight">Radar PCAL</span>
-          <span className="text-muted-foreground text-[11px] font-medium tabular">2026</span>
+          <span className="text-sm font-semibold tracking-tight">Radar Policial</span>
+          <span className="text-muted-foreground text-[11px] font-medium ">Concursos policiais</span>
         </div>
       )}
     </div>

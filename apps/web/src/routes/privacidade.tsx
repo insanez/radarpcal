@@ -21,8 +21,8 @@ function PrivacyPage() {
       <article className="prose-sm text-foreground/90 space-y-5 text-sm leading-relaxed [&_h2]:text-foreground [&_h2]:mt-6 [&_h2]:text-base [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
         <h1 className="text-foreground text-xl font-semibold tracking-tight">Política de privacidade</h1>
         <p className="text-muted-foreground">
-          O Radar PCAL 2026 é uma plataforma <strong>independente</strong>, sem vínculo com a Polícia Civil de Alagoas, o Governo do Estado de Alagoas ou a banca
-          organizadora. Os documentos oficiais sempre prevalecem em caso de divergência.
+          O Radar Policial é uma plataforma <strong>independente</strong>, sem vínculo com as polícias, os governos estaduais ou as bancas
+          organizadoras dos concursos que acompanha (como a Polícia Civil de Alagoas, o Governo do Estado de Alagoas e o Cebraspe, no PCAL 2026). Os documentos oficiais sempre prevalecem em caso de divergência.
         </p>
 
         <h2>Quais dados utilizamos</h2>
