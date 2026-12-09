@@ -1,0 +1,1899 @@
+{
+  "id": "65f980f3-f33d-4049-bf6a-745ab5ca93a4",
+  "prevId": "8db22e3c-8f07-42ae-87e3-d2ae8bf0b4a9",
+  "version": "6",
+  "dialect": "sqlite",
+  "tables": {
+    "administradores": {
+      "name": "administradores",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "papel": {
+          "name": "papel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'editor'"
+        },
+        "ativo": {
+          "name": "ativo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        },
+        "ultimo_acesso_em": {
+          "name": "ultimo_acesso_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "administradores_email_unique": {
+          "name": "administradores_email_unique",
+          "columns": [
+            "email"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "candidatos": {
+      "name": "candidatos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "concurso_id": {
+          "name": "concurso_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "inscricao": {
+          "name": "inscricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nome_normalizado": {
+          "name": "nome_normalizado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "modalidades": {
+          "name": "modalidades",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'ampla'"
+        },
+        "situacao": {
+          "name": "situacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'ativo'"
+        },
+        "nota_objetiva": {
+          "name": "nota_objetiva",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nota_discursiva": {
+          "name": "nota_discursiva",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "classificacao_oficial": {
+          "name": "classificacao_oficial",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "classificacao_oficial_pcd": {
+          "name": "classificacao_oficial_pcd",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sub_judice": {
+          "name": "sub_judice",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "anonimizado": {
+          "name": "anonimizado",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        }
+      },
+      "indexes": {
+        "candidatos_inscricao_uq": {
+          "name": "candidatos_inscricao_uq",
+          "columns": [
+            "concurso_id",
+            "cargo_id",
+            "inscricao"
+          ],
+          "isUnique": true
+        },
+        "candidatos_cargo_idx": {
+          "name": "candidatos_cargo_idx",
+          "columns": [
+            "cargo_id"
+          ],
+          "isUnique": false
+        },
+        "candidatos_nome_idx": {
+          "name": "candidatos_nome_idx",
+          "columns": [
+            "cargo_id",
+            "nome_normalizado"
+          ],
+          "isUnique": false
+        },
+        "candidatos_situacao_idx": {
+          "name": "candidatos_situacao_idx",
+          "columns": [
+            "cargo_id",
+            "situacao"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "candidatos_concurso_id_concursos_id_fk": {
+          "name": "candidatos_concurso_id_concursos_id_fk",
+          "tableFrom": "candidatos",
+          "columnsFrom": [
+            "concurso_id"
+          ],
+          "tableTo": "concursos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "candidatos_cargo_id_cargos_id_fk": {
+          "name": "candidatos_cargo_id_cargos_id_fk",
+          "tableFrom": "candidatos",
+          "columnsFrom": [
+            "cargo_id"
+          ],
+          "tableTo": "cargos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "candidatos_situacao_ck": {
+          "name": "candidatos_situacao_ck",
+          "value": "situacao IN ('ativo','eliminado','desistente','ausente','aguardando','reintegrado','pendente')"
+        },
+        "candidatos_notas_ck": {
+          "name": "candidatos_notas_ck",
+          "value": "(nota_objetiva IS NULL OR nota_objetiva >= 0) AND (nota_discursiva IS NULL OR nota_discursiva >= 0)"
+        }
+      }
+    },
+    "cargos": {
+      "name": "cargos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "concurso_id": {
+          "name": "concurso_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nota_objetiva_max": {
+          "name": "nota_objetiva_max",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nota_discursiva_max": {
+          "name": "nota_discursiva_max",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ordem": {
+          "name": "ordem",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "cargos_concurso_slug_uq": {
+          "name": "cargos_concurso_slug_uq",
+          "columns": [
+            "concurso_id",
+            "slug"
+          ],
+          "isUnique": true
+        },
+        "cargos_concurso_idx": {
+          "name": "cargos_concurso_idx",
+          "columns": [
+            "concurso_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "cargos_concurso_id_concursos_id_fk": {
+          "name": "cargos_concurso_id_concursos_id_fk",
+          "tableFrom": "cargos",
+          "columnsFrom": [
+            "concurso_id"
+          ],
+          "tableTo": "concursos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "concursos": {
+      "name": "concursos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slug": {
+          "name": "slug",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "orgao": {
+          "name": "orgao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "banca": {
+          "name": "banca",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ambiente": {
+          "name": "ambiente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ativo": {
+          "name": "ativo",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "info": {
+          "name": "info",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "acesso_livre": {
+          "name": "acesso_livre",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        }
+      },
+      "indexes": {
+        "concursos_slug_unique": {
+          "name": "concursos_slug_unique",
+          "columns": [
+            "slug"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "configuracoes": {
+      "name": "configuracoes",
+      "columns": {
+        "chave": {
+          "name": "chave",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "valor": {
+          "name": "valor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "etapas": {
+      "name": "etapas",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "concurso_id": {
+          "name": "concurso_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ordem": {
+          "name": "ordem",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cargos": {
+          "name": "cargos",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'agente;escrivao'"
+        },
+        "data_inicio": {
+          "name": "data_inicio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "data_fim": {
+          "name": "data_fim",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "data_resultado_prevista": {
+          "name": "data_resultado_prevista",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'aguardando'"
+        },
+        "publicacao_id": {
+          "name": "publicacao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        }
+      },
+      "indexes": {
+        "etapas_concurso_ordem_idx": {
+          "name": "etapas_concurso_ordem_idx",
+          "columns": [
+            "concurso_id",
+            "ordem"
+          ],
+          "isUnique": false
+        },
+        "etapas_status_idx": {
+          "name": "etapas_status_idx",
+          "columns": [
+            "status"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "etapas_concurso_id_concursos_id_fk": {
+          "name": "etapas_concurso_id_concursos_id_fk",
+          "tableFrom": "etapas",
+          "columnsFrom": [
+            "concurso_id"
+          ],
+          "tableTo": "concursos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "etapas_publicacao_id_publicacoes_id_fk": {
+          "name": "etapas_publicacao_id_publicacoes_id_fk",
+          "tableFrom": "etapas",
+          "columnsFrom": [
+            "publicacao_id"
+          ],
+          "tableTo": "publicacoes",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "set null"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "etapas_status_ck": {
+          "name": "etapas_status_ck",
+          "value": "status IN ('concluida','em_andamento','aguardando','reagendada','suspensa')"
+        }
+      }
+    },
+    "importacoes": {
+      "name": "importacoes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "concurso_id": {
+          "name": "concurso_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "etapa_id": {
+          "name": "etapa_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "publicacao_id": {
+          "name": "publicacao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "tipo_resultado": {
+          "name": "tipo_resultado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "formato": {
+          "name": "formato",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "arquivo_nome": {
+          "name": "arquivo_nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "arquivo_hash": {
+          "name": "arquivo_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "arquivo_key": {
+          "name": "arquivo_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "previa": {
+          "name": "previa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "total_registros": {
+          "name": "total_registros",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "criado_por": {
+          "name": "criado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        },
+        "publicada_em": {
+          "name": "publicada_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "versao_id": {
+          "name": "versao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "importacoes_cargo_idx": {
+          "name": "importacoes_cargo_idx",
+          "columns": [
+            "cargo_id",
+            "criado_em"
+          ],
+          "isUnique": false
+        },
+        "importacoes_status_idx": {
+          "name": "importacoes_status_idx",
+          "columns": [
+            "status"
+          ],
+          "isUnique": false
+        },
+        "importacoes_hash_idx": {
+          "name": "importacoes_hash_idx",
+          "columns": [
+            "cargo_id",
+            "publicacao_id",
+            "arquivo_hash"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "importacoes_concurso_id_concursos_id_fk": {
+          "name": "importacoes_concurso_id_concursos_id_fk",
+          "tableFrom": "importacoes",
+          "columnsFrom": [
+            "concurso_id"
+          ],
+          "tableTo": "concursos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "importacoes_cargo_id_cargos_id_fk": {
+          "name": "importacoes_cargo_id_cargos_id_fk",
+          "tableFrom": "importacoes",
+          "columnsFrom": [
+            "cargo_id"
+          ],
+          "tableTo": "cargos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "importacoes_etapa_id_etapas_id_fk": {
+          "name": "importacoes_etapa_id_etapas_id_fk",
+          "tableFrom": "importacoes",
+          "columnsFrom": [
+            "etapa_id"
+          ],
+          "tableTo": "etapas",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "importacoes_publicacao_id_publicacoes_id_fk": {
+          "name": "importacoes_publicacao_id_publicacoes_id_fk",
+          "tableFrom": "importacoes",
+          "columnsFrom": [
+            "publicacao_id"
+          ],
+          "tableTo": "publicacoes",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "logs_auditoria": {
+      "name": "logs_auditoria",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "ator_tipo": {
+          "name": "ator_tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ator_id": {
+          "name": "ator_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "acao": {
+          "name": "acao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entidade": {
+          "name": "entidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "entidade_id": {
+          "name": "entidade_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "antes": {
+          "name": "antes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "depois": {
+          "name": "depois",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "justificativa": {
+          "name": "justificativa",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        }
+      },
+      "indexes": {
+        "logs_entidade_idx": {
+          "name": "logs_entidade_idx",
+          "columns": [
+            "entidade",
+            "entidade_id"
+          ],
+          "isUnique": false
+        },
+        "logs_criado_idx": {
+          "name": "logs_criado_idx",
+          "columns": [
+            "criado_em"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "metricas_visitantes": {
+      "name": "metricas_visitantes",
+      "columns": {
+        "hora": {
+          "name": "hora",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "visitante": {
+          "name": "visitante",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "metricas_visitantes_hora_idx": {
+          "name": "metricas_visitantes_hora_idx",
+          "columns": [
+            "hora",
+            "cargo_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "metricas_visitantes_hora_visitante_pk": {
+          "columns": [
+            "hora",
+            "visitante"
+          ],
+          "name": "metricas_visitantes_hora_visitante_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "metricas_visitas": {
+      "name": "metricas_visitas",
+      "columns": {
+        "hora": {
+          "name": "hora",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pagina": {
+          "name": "pagina",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "visualizacoes": {
+          "name": "visualizacoes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "metricas_visitas_hora_cargo_id_pagina_pk": {
+          "columns": [
+            "hora",
+            "cargo_id",
+            "pagina"
+          ],
+          "name": "metricas_visitas_hora_cargo_id_pagina_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "presenca": {
+      "name": "presenca",
+      "columns": {
+        "visitante": {
+          "name": "visitante",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pagina": {
+          "name": "pagina",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "visto_em": {
+          "name": "visto_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "presenca_visto_idx": {
+          "name": "presenca_visto_idx",
+          "columns": [
+            "visto_em"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "publicacoes": {
+      "name": "publicacoes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "concurso_id": {
+          "name": "concurso_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "titulo": {
+          "name": "titulo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "data": {
+          "name": "data",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "categoria": {
+          "name": "categoria",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "etapa_id": {
+          "name": "etapa_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cargos": {
+          "name": "cargos",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'agente;escrivao'"
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "arquivo_key": {
+          "name": "arquivo_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        }
+      },
+      "indexes": {
+        "publicacoes_concurso_data_idx": {
+          "name": "publicacoes_concurso_data_idx",
+          "columns": [
+            "concurso_id",
+            "data"
+          ],
+          "isUnique": false
+        },
+        "publicacoes_etapa_idx": {
+          "name": "publicacoes_etapa_idx",
+          "columns": [
+            "etapa_id"
+          ],
+          "isUnique": false
+        },
+        "publicacoes_categoria_idx": {
+          "name": "publicacoes_categoria_idx",
+          "columns": [
+            "categoria"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "publicacoes_concurso_id_concursos_id_fk": {
+          "name": "publicacoes_concurso_id_concursos_id_fk",
+          "tableFrom": "publicacoes",
+          "columnsFrom": [
+            "concurso_id"
+          ],
+          "tableTo": "concursos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "publicacoes_categoria_ck": {
+          "name": "publicacoes_categoria_ck",
+          "value": "categoria IN ('edital','retificacao','convocacao','resultado_provisorio','resultado_definitivo','comunicado','homologacao','nomeacao')"
+        }
+      }
+    },
+    "registros_importados": {
+      "name": "registros_importados",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "importacao_id": {
+          "name": "importacao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "linha": {
+          "name": "linha",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "inscricao": {
+          "name": "inscricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dados": {
+          "name": "dados",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "registros_importacao_idx": {
+          "name": "registros_importacao_idx",
+          "columns": [
+            "importacao_id",
+            "linha"
+          ],
+          "isUnique": false
+        },
+        "registros_inscricao_idx": {
+          "name": "registros_inscricao_idx",
+          "columns": [
+            "inscricao"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "registros_importados_importacao_id_importacoes_id_fk": {
+          "name": "registros_importados_importacao_id_importacoes_id_fk",
+          "tableFrom": "registros_importados",
+          "columnsFrom": [
+            "importacao_id"
+          ],
+          "tableTo": "importacoes",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "regras_classificacao": {
+      "name": "regras_classificacao",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "regras": {
+          "name": "regras",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fonte": {
+          "name": "fonte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "criado_por": {
+          "name": "criado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        }
+      },
+      "indexes": {
+        "regras_cargo_idx": {
+          "name": "regras_cargo_idx",
+          "columns": [
+            "cargo_id",
+            "criado_em"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "regras_classificacao_cargo_id_cargos_id_fk": {
+          "name": "regras_classificacao_cargo_id_cargos_id_fk",
+          "tableFrom": "regras_classificacao",
+          "columnsFrom": [
+            "cargo_id"
+          ],
+          "tableTo": "cargos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "sessoes": {
+      "name": "sessoes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "candidato_id": {
+          "name": "candidato_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "criada_em": {
+          "name": "criada_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(strftime('%Y-%m-%dT%H:%M:%fZ','now'))"
+        },
+        "expira_em": {
+          "name": "expira_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "revogada_em": {
+          "name": "revogada_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ultimo_acesso_em": {
+          "name": "ultimo_acesso_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "sessoes_candidato_idx": {
+          "name": "sessoes_candidato_idx",
+          "columns": [
+            "candidato_id"
+          ],
+          "isUnique": false
+        },
+        "sessoes_expira_idx": {
+          "name": "sessoes_expira_idx",
+          "columns": [
+            "expira_em"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "sessoes_candidato_id_candidatos_id_fk": {
+          "name": "sessoes_candidato_id_candidatos_id_fk",
+          "tableFrom": "sessoes",
+          "columnsFrom": [
+            "candidato_id"
+          ],
+          "tableTo": "candidatos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "sessoes_cargo_id_cargos_id_fk": {
+          "name": "sessoes_cargo_id_cargos_id_fk",
+          "tableFrom": "sessoes",
+          "columnsFrom": [
+            "cargo_id"
+          ],
+          "tableTo": "cargos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "snapshots_classificacao": {
+      "name": "snapshots_classificacao",
+      "columns": {
+        "versao_id": {
+          "name": "versao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "candidato_id": {
+          "name": "candidato_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "posicao": {
+          "name": "posicao",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "posicao_anterior": {
+          "name": "posicao_anterior",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "posicao_oficial": {
+          "name": "posicao_oficial",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "posicao_oficial_pcd": {
+          "name": "posicao_oficial_pcd",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "posicao_negros": {
+          "name": "posicao_negros",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "posicao_pcd": {
+          "name": "posicao_pcd",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nota_objetiva": {
+          "name": "nota_objetiva",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nota_discursiva": {
+          "name": "nota_discursiva",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "nota_total": {
+          "name": "nota_total",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "situacao": {
+          "name": "situacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "zona": {
+          "name": "zona",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "zona_modalidade": {
+          "name": "zona_modalidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "empate_pendente": {
+          "name": "empate_pendente",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "distancia_imediatas": {
+          "name": "distancia_imediatas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "distancia_reserva": {
+          "name": "distancia_reserva",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "snap_versao_posicao_idx": {
+          "name": "snap_versao_posicao_idx",
+          "columns": [
+            "versao_id",
+            "posicao"
+          ],
+          "isUnique": false
+        },
+        "snap_versao_total_idx": {
+          "name": "snap_versao_total_idx",
+          "columns": [
+            "versao_id",
+            "nota_total"
+          ],
+          "isUnique": false
+        },
+        "snap_versao_situacao_idx": {
+          "name": "snap_versao_situacao_idx",
+          "columns": [
+            "versao_id",
+            "situacao"
+          ],
+          "isUnique": false
+        },
+        "snap_candidato_idx": {
+          "name": "snap_candidato_idx",
+          "columns": [
+            "candidato_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "snapshots_classificacao_versao_id_versoes_ranking_id_fk": {
+          "name": "snapshots_classificacao_versao_id_versoes_ranking_id_fk",
+          "tableFrom": "snapshots_classificacao",
+          "columnsFrom": [
+            "versao_id"
+          ],
+          "tableTo": "versoes_ranking",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "snapshots_classificacao_candidato_id_candidatos_id_fk": {
+          "name": "snapshots_classificacao_candidato_id_candidatos_id_fk",
+          "tableFrom": "snapshots_classificacao",
+          "columnsFrom": [
+            "candidato_id"
+          ],
+          "tableTo": "candidatos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {
+        "snapshots_classificacao_versao_id_candidato_id_pk": {
+          "columns": [
+            "versao_id",
+            "candidato_id"
+          ],
+          "name": "snapshots_classificacao_versao_id_candidato_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "snap_situacao_ck": {
+          "name": "snap_situacao_ck",
+          "value": "situacao IN ('ativo','eliminado','desistente','ausente','aguardando','reintegrado','pendente')"
+        },
+        "snap_zona_ck": {
+          "name": "snap_zona_ck",
+          "value": "zona IN ('imediatas','reserva','demais','fora')"
+        }
+      }
+    },
+    "snapshots_estatisticas": {
+      "name": "snapshots_estatisticas",
+      "columns": {
+        "versao_id": {
+          "name": "versao_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "dados": {
+          "name": "dados",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "snapshots_estatisticas_versao_id_versoes_ranking_id_fk": {
+          "name": "snapshots_estatisticas_versao_id_versoes_ranking_id_fk",
+          "tableFrom": "snapshots_estatisticas",
+          "columnsFrom": [
+            "versao_id"
+          ],
+          "tableTo": "versoes_ranking",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "versoes_ranking": {
+      "name": "versoes_ranking",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "numero": {
+          "name": "numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "importacao_id": {
+          "name": "importacao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "publicacao_id": {
+          "name": "publicacao_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "etapa_id": {
+          "name": "etapa_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "tipo_resultado": {
+          "name": "tipo_resultado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "publicada_em": {
+          "name": "publicada_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ativa": {
+          "name": "ativa",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "restaurada_de": {
+          "name": "restaurada_de",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "criado_por": {
+          "name": "criado_por",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "versoes_cargo_numero_uq": {
+          "name": "versoes_cargo_numero_uq",
+          "columns": [
+            "cargo_id",
+            "numero"
+          ],
+          "isUnique": true
+        },
+        "versoes_cargo_ativa_idx": {
+          "name": "versoes_cargo_ativa_idx",
+          "columns": [
+            "cargo_id",
+            "ativa"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "versoes_ranking_cargo_id_cargos_id_fk": {
+          "name": "versoes_ranking_cargo_id_cargos_id_fk",
+          "tableFrom": "versoes_ranking",
+          "columnsFrom": [
+            "cargo_id"
+          ],
+          "tableTo": "cargos",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "versoes_ranking_publicacao_id_publicacoes_id_fk": {
+          "name": "versoes_ranking_publicacao_id_publicacoes_id_fk",
+          "tableFrom": "versoes_ranking",
+          "columnsFrom": [
+            "publicacao_id"
+          ],
+          "tableTo": "publicacoes",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "versoes_ranking_etapa_id_etapas_id_fk": {
+          "name": "versoes_ranking_etapa_id_etapas_id_fk",
+          "tableFrom": "versoes_ranking",
+          "columnsFrom": [
+            "etapa_id"
+          ],
+          "tableTo": "etapas",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    }
+  },
+  "views": {},
+  "enums": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  },
+  "internal": {
+    "indexes": {}
+  }
+}

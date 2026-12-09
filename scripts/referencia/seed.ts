@@ -97,7 +97,7 @@ out.push(
   `UPDATE concursos SET ativo = 0 WHERE ambiente = 'demonstracao' AND NOT EXISTS (SELECT 1 FROM concursos WHERE ativo = 1 AND ambiente = 'oficial');`,
 )
 push({
-  sql: "INSERT INTO concursos (id, slug, nome, orgao, banca, ambiente, ativo) VALUES (?, ?, ?, ?, ?, 'referencia', CASE WHEN EXISTS (SELECT 1 FROM concursos WHERE ativo = 1) THEN 0 ELSE 1 END)",
+  sql: "INSERT INTO concursos (id, slug, nome, orgao, banca, ambiente, acesso_livre, ativo) VALUES (?, ?, ?, ?, ?, 'referencia', 1, CASE WHEN EXISTS (SELECT 1 FROM concursos WHERE ativo = 1) THEN 0 ELSE 1 END)",
   params: [C, m.concurso.slug, m.concurso.nome, m.concurso.orgao, m.concurso.banca],
 })
 m.cargos.forEach((c, i) => {

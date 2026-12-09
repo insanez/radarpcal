@@ -22,8 +22,11 @@ export interface AdminCtx {
 
 export interface SessaoCtx {
   id: string
-  candidatoId: string
+  /** null = visitante (entrou sem inscrição). */
+  candidatoId: string | null
   cargoId: string
+  /** Concurso escolhido no acesso; todas as consultas ficam restritas a ele. */
+  concursoId: string
   expiraEm: string
 }
 

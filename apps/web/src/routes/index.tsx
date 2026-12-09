@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -15,7 +15,7 @@ import { LogoMark } from "@/components/logo"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { api } from "@/lib/api"
 import { cn } from "@/lib/utils"
-import { configPublicaQuery, sessaoQuery, type Sessao } from "@/features/sessao/queries"
+import { concursosQuery, configPublicaQuery, sessaoQuery, type ConcursoDisponivel, type Sessao } from "@/features/sessao/queries"
 import { Turnstile } from "@/features/sessao/turnstile"
 import { errorMessage } from "@/components/error-state"
 
@@ -23,19 +23,20 @@ export const Route = createFileRoute("/")({
   beforeLoad: async ({ context }) => {
     // Com sessão válida, a tela de acesso leva direto ao painel.
     const sessao = await context.queryClient.ensureQueryData(sessaoQuery).catch(() => null)
-    if (sessao) throw redirect({ to: "/painel", replace: true })
+    if (sessao) throw redirect({ to: sessao.visitante ? "/concurso" : "/painel", replace: true })
   },
   component: AccessPage,
 })
 
 const formSchema = z.object({
+  concurso: z.string({ error: "Selecione o concurso." }).min(1, "Selecione o concurso."),
   cargo: z.enum(CARGOS, { error: "Selecione o cargo." }),
+  /** Vazio = entrar como visitante, quando o concurso permite. */
   inscricao: z
     .string()
     .trim()
-    .min(1, "Informe o número de inscrição.")
-    .refine((v) => /^[\d.\-\s]+$/.test(v), "Use apenas números.")
-    .refine((v) => v.replace(/\D/g, "").length >= 5 && v.replace(/\D/g, "").length <= 12, "Número de inscrição inválido."),
+    .refine((v) => v === "" || /^[\d.\-\s]+$/.test(v), "Use apenas números.")
+    .refine((v) => v === "" || (v.replace(/\D/g, "").length >= 5 && v.replace(/\D/g, "").length <= 12), "Número de inscrição inválido."),
 })
 type FormValues = z.infer<typeof formSchema>
 
@@ -43,22 +44,34 @@ function AccessPage() {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const { data: config } = useQuery(configPublicaQuery)
+  const { data: concursos } = useQuery(concursosQuery)
   const [token, setToken] = useState<string | null>(null)
   const [resetKey, setResetKey] = useState(0)
   const [erro, setErro] = useState<string | null>(null)
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { cargo: undefined as unknown as CargoSlug, inscricao: "" },
+    defaultValues: { concurso: "", cargo: undefined as unknown as CargoSlug, inscricao: "" },
   })
+  // Pré-seleciona o concurso padrão (Admin → Configurações → Concurso exibido no site).
+  const concursoSlug = form.watch("concurso")
+  useEffect(() => {
+    const padrao = concursos?.find((c) => c.ativo) ?? concursos?.[0]
+    if (!form.getValues("concurso") && padrao) form.setValue("concurso", padrao.slug)
+  }, [concursos, form])
+  const escolhido = concursos?.find((c) => c.slug === concursoSlug) ?? null
+  const inscricaoDigitada = form.watch("inscricao").trim() !== ""
 
   const acesso = useMutation({
     mutationFn: (v: FormValues) =>
-      api<Sessao>("/sessao", { method: "POST", body: { cargo: v.cargo, inscricao: v.inscricao, turnstileToken: token ?? undefined } }),
+      api<Sessao>("/sessao", {
+        method: "POST",
+        body: { concurso: v.concurso, cargo: v.cargo, inscricao: v.inscricao || undefined, turnstileToken: token ?? undefined },
+      }),
     onSuccess: async (sessao) => {
       qc.clear()
       qc.setQueryData(sessaoQuery.queryKey, sessao)
-      await navigate({ to: "/painel", replace: true })
+      await navigate({ to: sessao.visitante ? "/concurso" : "/painel", replace: true })
     },
     onError: (e) => {
       setErro(errorMessage(e))
@@ -70,7 +83,12 @@ function AccessPage() {
   const exigeTurnstile = Boolean(config?.turnstileSiteKey)
   const onSubmit = form.handleSubmit((v) => {
     setErro(null)
-    acesso.mutate(v)
+    if (escolhido?.acesso === "inscricao" && !v.inscricao) {
+      form.setError("inscricao", { message: "Informe o número de inscrição." })
+      return
+    }
+    // Sem resultado publicado, não há inscrição a validar: entra como visitante.
+    acesso.mutate(escolhido?.acesso === "aguardando_resultados" ? { ...v, inscricao: "" } : v)
   })
 
   return (
@@ -90,11 +108,44 @@ function AccessPage() {
 
           <Card className="gap-4 shadow-lg shadow-black/10">
             <CardHeader className="text-center">
-              <CardTitle className="text-base">Acesse seu ranking</CardTitle>
-              <CardDescription>Informe o cargo e o número de inscrição para ver sua classificação.</CardDescription>
+              <CardTitle className="text-base">Acesse o concurso</CardTitle>
+              <CardDescription>Escolha o concurso e o cargo. O acesso fica restrito ao concurso escolhido.</CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={onSubmit} noValidate className="space-y-4">
+                <fieldset className="space-y-2">
+                  <legend className="mb-2 text-sm font-medium">Concurso</legend>
+                  <Controller
+                    control={form.control}
+                    name="concurso"
+                    render={({ field, fieldState }) => (
+                      <>
+                        <RadioGroup value={field.value} onValueChange={field.onChange} className="grid gap-2" aria-invalid={Boolean(fieldState.error)}>
+                          {(concursos ?? []).map((c) => (
+                            <Label
+                              key={c.slug}
+                              htmlFor={`concurso-${c.slug}`}
+                              className={cn(
+                                "bg-background/40 hover:bg-accent/50 flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2.5 text-sm transition-colors",
+                                field.value === c.slug && "border-primary bg-primary/10 ring-primary/30 ring-1",
+                              )}
+                            >
+                              <RadioGroupItem id={`concurso-${c.slug}`} value={c.slug} className="mt-0.5" />
+                              <span className="grid gap-0.5">
+                                <span className="font-medium">
+                                  {c.nome} <span className="text-muted-foreground font-normal">· {c.orgao}</span>
+                                </span>
+                                <span className="text-muted-foreground text-xs font-normal">{ACESSO_DESCRICAO[c.acesso]}</span>
+                              </span>
+                            </Label>
+                          ))}
+                        </RadioGroup>
+                        {fieldState.error && <p className="text-destructive text-xs">{fieldState.error.message}</p>}
+                      </>
+                    )}
+                  />
+                </fieldset>
+
                 <fieldset className="space-y-2">
                   <legend className="mb-2 text-sm font-medium">Cargo</legend>
                   <Controller
@@ -133,15 +184,18 @@ function AccessPage() {
                   />
                 </fieldset>
 
+                {escolhido?.acesso !== "aguardando_resultados" && (
                 <div className="space-y-2">
-                  <Label htmlFor="inscricao">Número de inscrição</Label>
+                  <Label htmlFor="inscricao">
+                    Número de inscrição{escolhido?.acesso === "livre" && <span className="text-muted-foreground font-normal"> (opcional)</span>}
+                  </Label>
                   <div className="relative">
                     <HashIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden="true" />
                     <Input
                       id="inscricao"
                       inputMode="numeric"
                       autoComplete="off"
-                      placeholder="Digite seu número de inscrição"
+                      placeholder={escolhido?.acesso === "livre" ? "Deixe em branco para entrar sem inscrição" : "Digite seu número de inscrição"}
                       className="h-10 pl-9 font-mono tabular"
                       aria-invalid={Boolean(form.formState.errors.inscricao)}
                       aria-describedby={form.formState.errors.inscricao ? "inscricao-erro" : undefined}
@@ -154,6 +208,7 @@ function AccessPage() {
                     </p>
                   )}
                 </div>
+                )}
 
                 {exigeTurnstile && config?.turnstileSiteKey && <Turnstile siteKey={config.turnstileSiteKey} onToken={setToken} resetKey={resetKey} />}
 
@@ -165,24 +220,28 @@ function AccessPage() {
 
                 <Button type="submit" className="h-10 w-full" disabled={acesso.isPending || (exigeTurnstile && !token)}>
                   {acesso.isPending ? <Loader2Icon className="animate-spin" /> : <ArrowRightIcon />}
-                  Acessar meu ranking
+                  {escolhido?.acesso === "inscricao" || inscricaoDigitada ? "Acessar meu ranking" : "Entrar sem inscrição"}
                 </Button>
               </form>
             </CardContent>
           </Card>
 
-          {config?.ambiente === "referencia" && (
+          {escolhido?.ambiente === "referencia" && (
             <p role="note" className="border-warning/30 bg-warning/10 text-warning rounded-lg border px-3 py-2 text-xs">
-              Ambiente de referência: enquanto a PCAL não publica resultados, a plataforma funciona com os dados reais do concurso{" "}
-              <strong>PCPE 2023</strong> (Cebraspe). Use uma inscrição que conste nos editais desse concurso.
+              Concurso de referência: dados reais do <strong>PCPE 2023</strong> (Cebraspe), já finalizado. Para ver a sua posição, use uma inscrição que
+              conste nos editais desse concurso.
             </p>
           )}
 
-          {config?.ambiente === "demonstracao" && config.inscricoesDemo.length > 0 && (
+          {escolhido?.ambiente === "demonstracao" && config?.ambiente === "demonstracao" && config.inscricoesDemo.length > 0 && (
             <DemoHints
               itens={config.inscricoesDemo}
               onPick={(cargo, inscricao) => {
                 form.setValue("cargo", cargo, { shouldValidate: true })
+                if (config?.ambiente === "demonstracao") {
+                  const demo = concursos?.find((c) => c.ambiente === "demonstracao")
+                  if (demo) form.setValue("concurso", demo.slug)
+                }
                 form.setValue("inscricao", inscricao, { shouldValidate: true })
               }}
             />
@@ -211,6 +270,12 @@ function AccessPage() {
       </main>
     </div>
   )
+}
+
+const ACESSO_DESCRICAO: Record<ConcursoDisponivel["acesso"], string> = {
+  aguardando_resultados: "Resultados ainda não publicados: entre sem inscrição para ver edital, vagas e cronograma.",
+  livre: "Acesso livre. Informe a inscrição só se quiser ver a sua posição.",
+  inscricao: "Entre com a sua inscrição para ver a sua posição.",
 }
 
 function DemoHints({ itens, onPick }: { itens: { cargo: CargoSlug; inscricao: string; perfil: string }[]; onPick: (c: CargoSlug, i: string) => void }) {

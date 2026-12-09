@@ -61,3 +61,38 @@ test("sair encerra a sessão", async ({ page }) => {
   await page.goto("/painel")
   await expect(page).toHaveURL(/\/$/)
 })
+
+test("PCAL 2026 sem resultado: entra sem inscrição e vê os dados do edital", async ({ page }) => {
+  const erros = vigiarErros(page)
+  await page.goto("/")
+  await page.getByRole("radio", { name: /PCAL 2026 · Polícia Civil do Estado de Alagoas/ }).click()
+  await page.getByRole("radio", { name: "Escrivão" }).click()
+  // Sem resultado publicado não há inscrição a validar: o campo some.
+  await expect(page.getByLabel("Número de inscrição")).toHaveCount(0)
+  await page.getByRole("button", { name: "Entrar sem inscrição" }).click()
+  await expect(page).toHaveURL(/\/concurso$/)
+  await expect(page.getByText("Resultados: aguardando publicação")).toBeVisible()
+  await expect(page.getByText("Aguardando publicação").first()).toBeVisible()
+  await expect(page.getByText("3.917", { exact: true })).toBeVisible() // inscritos de Escrivão
+  // Sem painel pessoal: /painel leva à visão geral; ranking e documentos ficam restritos à PCAL.
+  await page.goto("/painel")
+  await expect(page).toHaveURL(/\/concurso$/)
+  await page.goto("/publicacoes")
+  await expect(page.getByText("Edital nº 1 – Abertura")).toBeVisible()
+  expect(erros).toEqual([])
+})
+
+test("concurso com resultados exige inscrição e não mistura concursos", async ({ request }) => {
+  const headers = { "X-Radar-Request": "1" }
+  const lista = (await (await request.get("/api/concursos")).json()) as { slug: string; acesso: string; ambiente: string }[]
+  const demo = lista.find((c) => c.ambiente === "demonstracao")!
+  expect(demo.acesso).toBe("inscricao")
+  expect(lista.find((c) => c.slug === "pcal-2026")?.acesso).toBe("aguardando_resultados")
+
+  const semInscricao = await request.post("/api/sessao", { headers, data: { concurso: demo.slug, cargo: "agente" } })
+  expect(semInscricao.status()).toBe(400)
+
+  // Inscrição válida no concurso de demonstração não serve para a PCAL 2026.
+  const outro = await request.post("/api/sessao", { headers, data: { concurso: "pcal-2026", cargo: "agente", inscricao: AGENTE } })
+  expect(outro.status()).toBe(401)
+})

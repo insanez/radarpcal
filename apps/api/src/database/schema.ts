@@ -28,6 +28,18 @@ export const concursos = sqliteTable("concursos", {
    */
   ambiente: text("ambiente", { enum: ["demonstracao", "referencia", "oficial"] }).notNull(),
   ativo: integer("ativo", { mode: "boolean" }).notNull().default(false),
+  /**
+   * Dados gerais extraídos dos documentos oficiais (vagas, inscritos, provas, cronograma do edital),
+   * exibidos na página pública do concurso mesmo antes de existir resultado. JSON de `InfoConcurso`
+   * (packages/shared/src/concurso.ts). Cada informação cita a publicação de origem.
+   */
+  info: text("info", { mode: "json" }),
+  /**
+   * Permite entrar no concurso sem número de inscrição (modo visitante: ranking, estatísticas,
+   * cronograma e publicações, sem painel pessoal). Concursos sem nenhum candidato importado
+   * também aceitam visitantes, para mostrar os dados do edital antes dos resultados.
+   */
+  acessoLivre: integer("acesso_livre", { mode: "boolean" }).notNull().default(false),
   criadoEm: criadoEm(),
 })
 
@@ -244,7 +256,9 @@ export const sessoes = sqliteTable(
   {
     /** SHA-256 do token; o token em si só existe no cookie do usuário. */
     id: text("id").primaryKey(),
-    candidatoId: text("candidato_id").notNull().references(() => candidatos.id, { onDelete: "cascade" }),
+    /** NULL = visitante (entrou sem inscrição num concurso que permite acesso livre). */
+    candidatoId: text("candidato_id").references(() => candidatos.id, { onDelete: "cascade" }),
+    /** O cargo define o concurso da sessão: o acesso fica restrito a ele. */
     cargoId: text("cargo_id").notNull().references(() => cargos.id),
     criadaEm: text("criada_em").notNull().default(agora),
     expiraEm: text("expira_em").notNull(),

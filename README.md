@@ -22,7 +22,8 @@ Plataforma independente para acompanhar a classificação do concurso da Políci
 
 ## Como funciona
 
-- **Candidato:** entra informando o cargo e o número de inscrição. Não há senha, CPF nem e-mail. A sessão dura 30 dias em um cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
+- **Candidato:** escolhe o **concurso** e o cargo e informa o número de inscrição. O acesso fica restrito ao concurso escolhido. Não há senha, CPF nem e-mail.
+  - **Sem inscrição (visitante):** permitido em concursos com acesso livre (hoje o PCPE 2023, já finalizado) e em concursos que ainda não têm resultado publicado (hoje a PCAL 2026). O visitante vê "Sobre o concurso", ranking, estatísticas, simulador, cronograma e publicações, sem painel pessoal nem evolução. Quando sai o primeiro resultado de um concurso sem acesso livre, as sessões de visitante dele deixam de valer e passa a ser exigida a inscrição. A sessão dura 30 dias em um cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
   - Telas: Meu painel, Ranking, Estatísticas, Evolução, Simulador, Cronograma e Publicações.
   - O candidato **só visualiza**. As únicas ações que chegam ao servidor são entrar, sair e o registro anônimo de visita para as métricas. O simulador roda inteiramente no navegador e não grava nada.
 - **Administração:** fica em `/admin`, protegida pelo Cloudflare Access (SSO + MFA) e por uma lista de administradores no banco.
@@ -100,7 +101,7 @@ Cada concurso no banco tem um **ambiente**, exibido em um aviso no site sempre q
 |---|---|
 | `referencia` | Dados **reais** do concurso PCPE 2023 (Polícia Civil de Pernambuco, Cebraspe). Esse concurso tem cargos e etapas equivalentes aos da PCAL. A plataforma funciona com eles enquanto a PCAL não publica resultados. |
 | `demonstracao` | Dados fictícios gerados por `scripts/demo`, usados nos testes E2E. |
-| `oficial` | O concurso da PCAL, quando os resultados forem publicados. |
+| `oficial` | O concurso da PCAL 2026, cadastrado com os dados já publicados pelo Cebraspe (`scripts/oficial/pcal2026`). |
 
 O concurso exibido no site é escolhido em **Admin → Configurações → Concurso exibido no site**. Trocar de concurso encerra todas as sessões de candidatos.
 
@@ -296,4 +297,4 @@ Associe um domínio próprio ao Worker em **Workers → radar-pcal → Settings 
 
 - **Desempate por idade:** o critério "maior idade" depende de um dado que não é publicado. Empates que dependem dele ficam marcados como **pendentes** e mostram a posição oficial ao lado.
 - **Classificação oficial antiga:** quando um candidato some de uma lista posterior, a classificação oficial de uma lista anterior continua exibida até a próxima publicação que o inclua.
-- **Concurso da PCAL:** ainda não está cadastrado. Quando o edital sair, ele entra como concurso `oficial`, com suas vagas e regras, e é ativado em Configurações.
+- **Concurso da PCAL 2026:** cadastrado pela migration `0002_pcal2026_dados.sql`, gerada a partir de `scripts/oficial/pcal2026/manifesto.json` (edital, vagas, inscritos, provas, regras, cronograma do Anexo I e os 15 documentos publicados até 09/12/2026). Para atualizar com novos documentos, edite o manifesto e rode `pnpm oficial:pcal2026 000N_pcal2026_atualizacao` para gerar uma nova migration. Para importar resultados da PCAL pelo painel, ative-a em **Admin → Configurações → Concurso exibido no site** (a área administrativa trabalha sobre o concurso ativo).
