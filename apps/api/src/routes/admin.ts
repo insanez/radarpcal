@@ -28,6 +28,8 @@ import {
 } from "../services/admin"
 import { cargoPorSlug, contexto, invalidarContexto } from "../services/contexto"
 import { metricasAdmin } from "../services/metricas"
+import { modoAuthAdmin } from "../services/sessao-admin"
+import { CONVITE_HORAS, gerarConvite } from "./admin-auth"
 
 export const admin = new Hono<AppEnv>()
 admin.use("*", exigirAdmin)
@@ -59,7 +61,7 @@ async function tocarVersaoDados(db: D1Database) {
   invalidarContexto()
 }
 
-admin.get("/eu", (c) => c.json(c.get("admin")))
+admin.get("/eu", (c) => c.json({ ...c.get("admin"), modo: modoAuthAdmin(c.env) }))
 
 // ───────────────────────────── Dashboard ─────────────────────────────
 admin.get("/dashboard", async (c) => {
@@ -515,7 +517,7 @@ admin.get("/configuracoes", async (c) => {
   const [confs, concursos, admins] = await c.env.DB.batch([
     c.env.DB.prepare("SELECT chave, valor, atualizado_em FROM configuracoes WHERE chave IN ('exibir_nomes', 'turnstile_obrigatorio')"),
     c.env.DB.prepare("SELECT id, nome, ambiente, ativo, banca, orgao FROM concursos ORDER BY criado_em"),
-    c.env.DB.prepare("SELECT id, email, nome, papel, ativo, ultimo_acesso_em FROM administradores ORDER BY criado_em"),
+    c.env.DB.prepare("SELECT id, email, nome, papel, ativo, ultimo_acesso_em, senha_hash IS NOT NULL AS login_configurado FROM administradores ORDER BY criado_em"),
   ])
   const conf = Object.fromEntries((confs!.results as { chave: string; valor: string }[]).map((r) => [r.chave, JSON.parse(r.valor)]))
   return c.json({
@@ -586,6 +588,17 @@ admin.post("/administradores", exigirPapelAdmin, async (c) => {
     auditoria(c.env, c.get("admin"), "admin_incluido", "administradores", b.email, null, { nome: b.nome, papel: b.papel }, null),
   ])
   return c.body(null, 204)
+})
+
+/** Link de primeiro acesso ou redefinição do login próprio (senha + 2FA), válido por 48 h. */
+admin.post("/administradores/:id/convite", exigirPapelAdmin, async (c) => {
+  if (modoAuthAdmin(c.env) !== "senha") throw new ApiError(409, "O login por senha não está ativo neste ambiente.", "login_indisponivel")
+  const id = c.req.param("id")
+  const alvo = await c.env.DB.prepare("SELECT id FROM administradores WHERE id = ? AND ativo = 1").bind(id).first<{ id: string }>()
+  if (!alvo) throw naoEncontrado("Administrador não encontrado ou inativo.")
+  const token = await gerarConvite(c.env, id)
+  await auditoria(c.env, c.get("admin"), "convite_gerado", "administradores", id, null, null, null).run()
+  return c.json({ url: `${new URL(c.req.url).origin}/admin/configurar?token=${token}`, validadeHoras: CONVITE_HORAS })
 })
 
 admin.patch("/administradores/:id", exigirPapelAdmin, async (c) => {

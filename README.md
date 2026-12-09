@@ -26,7 +26,7 @@ Plataforma independente para acompanhar a classificação em concursos policiais
   - **Sem inscrição (visitante):** permitido em concursos com acesso livre (hoje o PCPE 2023, já finalizado) e em concursos que ainda não têm resultado publicado (hoje a PCAL 2026). O visitante vê "Sobre o concurso", ranking, estatísticas, simulador, cronograma e publicações, sem painel pessoal nem evolução. Quando sai o primeiro resultado de um concurso sem acesso livre, as sessões de visitante dele deixam de valer e passa a ser exigida a inscrição. A sessão dura 30 dias em um cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
   - Telas: Meu painel, Ranking, Estatísticas, Evolução, Simulador, Cronograma e Publicações.
   - O candidato **só visualiza**. As únicas ações que chegam ao servidor são entrar, sair e o registro anônimo de visita para as métricas. O simulador roda inteiramente no navegador e não grava nada.
-- **Administração:** fica em `/admin`, protegida pelo Cloudflare Access (SSO + MFA) e por uma lista de administradores no banco.
+- **Administração:** fica em `/admin`, protegida por login próprio (e-mail, senha e código de aplicativo autenticador) ou, se configurado, pelo Cloudflare Access (SSO + MFA), sempre com uma lista de administradores no banco.
   - Telas: Dashboard, Importação, Candidatos, Etapas, Publicações, Histórico, Métricas e Configurações.
 - **Classificação:** é recalculada pela plataforma a cada publicação importada e gera uma **versão** do ranking.
   - Toda versão fica guardada, com snapshot de posições e estatísticas, e pode ser restaurada.
@@ -225,7 +225,29 @@ Em `wrangler.jsonc` → `env.production.vars`, preencha:
 
 **Nunca** defina `ADMIN_DEV_EMAIL` em produção. Ele também é ignorado fora de `ENVIRONMENT=development`.
 
-### 3. Cloudflare Access (área administrativa)
+### 3. Login da área administrativa
+
+Há duas formas de proteger o `/admin`. A API escolhe sozinha: se `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD` estiverem preenchidos, vale o Cloudflare Access; senão, vale o login próprio.
+
+#### Login próprio (padrão)
+
+Cada administrador entra em `/admin/entrar` com **e-mail, senha e o código de 6 dígitos de um aplicativo autenticador** (TOTP: Google Authenticator, Microsoft Authenticator, 1Password etc.).
+
+- Senha com no mínimo 12 caracteres, guardada com PBKDF2-SHA256 (100.000 iterações, sal aleatório).
+- Sessão própria em cookie `__Host-radar_admin` (`HttpOnly`, `Secure`, `SameSite=Strict`), válida por 12 horas, com só o hash do token no banco (`sessoes_admin`). Sair revoga a sessão.
+- Rate limiting por IP e bloqueio da conta por 15 minutos após 5 tentativas erradas seguidas. Códigos TOTP não podem ser reutilizados.
+- Login, falhas, bloqueios e definição de senha ficam em `logs_auditoria`.
+- **Primeiro acesso e redefinição** por link de convite de uso único, válido por 48 horas: o administrador abre o link, cria a senha e lê o QR code no app.
+
+Para gerar o primeiro link (o e-mail precisa já estar em `administradores`, veja o passo 4):
+
+```bash
+pnpm admin:convite seu-email@exemplo.com --producao
+```
+
+Depois disso, os próximos links podem ser gerados no próprio painel, em **Configurações → Administradores → Gerar link de acesso** (ou **Redefinir acesso**).
+
+#### Cloudflare Access (opcional)
 
 1. Em **Zero Trust → Access → Applications**, crie uma aplicação *Self-hosted* com **dois caminhos** no domínio do site:
    - `/admin`, que cobre as telas;
@@ -233,7 +255,7 @@ Em `wrangler.jsonc` → `env.production.vars`, preencha:
 2. Crie uma política *Allow* para os e-mails dos administradores, com **MFA obrigatório** (por exemplo, *Require → Authentication method → mfa*).
 3. Copie a *Application Audience (AUD) Tag* para `ACCESS_AUD`.
 
-A API valida o JWT do Access em toda requisição, conferindo assinatura, audiência e expiração. Depois exige que o e-mail esteja ativo na tabela `administradores`. Sem `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD`, a área administrativa fica bloqueada (503).
+A API valida o JWT do Access em toda requisição, conferindo assinatura, audiência e expiração. Depois exige que o e-mail esteja ativo na tabela `administradores`. Sem `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD`, vale o login próprio descrito acima.
 
 ### 4. Banco e primeiro administrador
 

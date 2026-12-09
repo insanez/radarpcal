@@ -9,6 +9,8 @@ export interface AdminEu {
   email: string
   nome: string
   papel: "admin" | "editor"
+  /** Como a área administrativa autentica: Cloudflare Access, login próprio (senha + 2FA) ou desenvolvimento. */
+  modo: "access" | "senha" | "dev"
 }
 
 export interface CargoRef {

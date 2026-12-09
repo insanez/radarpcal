@@ -29,6 +29,8 @@ import { Route as AdminHistoricoRouteImport } from './routes/admin/historico'
 import { Route as AdminImportacaoRouteImport } from './routes/admin/importacao'
 import { Route as AdminMetricasRouteImport } from './routes/admin/metricas'
 import { Route as AdminPublicacoesRouteImport } from './routes/admin/publicacoes'
+import { Route as AdminConfigurarRouteImport } from './routes/admin_.configurar'
+import { Route as AdminEntrarRouteImport } from './routes/admin_.entrar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -129,6 +131,16 @@ const AdminPublicacoesRoute = AdminPublicacoesRouteImport.update({
   path: '/publicacoes',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminConfigurarRoute = AdminConfigurarRouteImport.update({
+  id: '/admin_/configurar',
+  path: '/admin/configurar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminEntrarRoute = AdminEntrarRouteImport.update({
+  id: '/admin_/entrar',
+  path: '/admin/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -149,6 +161,8 @@ export interface FileRoutesByFullPath {
   '/admin/importacao': typeof AdminImportacaoRoute
   '/admin/metricas': typeof AdminMetricasRoute
   '/admin/publicacoes': typeof AdminPublicacoesRoute
+  '/admin/configurar': typeof AdminConfigurarRoute
+  '/admin/entrar': typeof AdminEntrarRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -169,6 +183,8 @@ export interface FileRoutesByTo {
   '/admin/importacao': typeof AdminImportacaoRoute
   '/admin/metricas': typeof AdminMetricasRoute
   '/admin/publicacoes': typeof AdminPublicacoesRoute
+  '/admin/configurar': typeof AdminConfigurarRoute
+  '/admin/entrar': typeof AdminEntrarRoute
   '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
@@ -192,6 +208,8 @@ export interface FileRoutesById {
   '/admin/importacao': typeof AdminImportacaoRoute
   '/admin/metricas': typeof AdminMetricasRoute
   '/admin/publicacoes': typeof AdminPublicacoesRoute
+  '/admin_/configurar': typeof AdminConfigurarRoute
+  '/admin_/entrar': typeof AdminEntrarRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -215,6 +233,8 @@ export interface FileRouteTypes {
     | '/admin/importacao'
     | '/admin/metricas'
     | '/admin/publicacoes'
+    | '/admin/configurar'
+    | '/admin/entrar'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -235,6 +255,8 @@ export interface FileRouteTypes {
     | '/admin/importacao'
     | '/admin/metricas'
     | '/admin/publicacoes'
+    | '/admin/configurar'
+    | '/admin/entrar'
     | '/admin'
   id:
     | '__root__'
@@ -257,6 +279,8 @@ export interface FileRouteTypes {
     | '/admin/importacao'
     | '/admin/metricas'
     | '/admin/publicacoes'
+    | '/admin_/configurar'
+    | '/admin_/entrar'
     | '/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -265,6 +289,8 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
   PrivacidadeRoute: typeof PrivacidadeRoute
+  AdminConfigurarRoute: typeof AdminConfigurarRoute
+  AdminEntrarRoute: typeof AdminEntrarRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -409,6 +435,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPublicacoesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin_/configurar': {
+      id: '/admin_/configurar'
+      path: '/admin/configurar'
+      fullPath: '/admin/configurar'
+      preLoaderRoute: typeof AdminConfigurarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/entrar': {
+      id: '/admin_/entrar'
+      path: '/admin/entrar'
+      fullPath: '/admin/entrar'
+      preLoaderRoute: typeof AdminEntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -465,6 +505,8 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
   PrivacidadeRoute: PrivacidadeRoute,
+  AdminConfigurarRoute: AdminConfigurarRoute,
+  AdminEntrarRoute: AdminEntrarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
