@@ -7,7 +7,7 @@ Plataforma independente de acompanhamento da classificação do concurso da Pol�
 ## Estrutura
 
 ```
-apps/web          Frontend (React + Vite + TanStack + shadcn/ui), PWA
+apps/web          Frontend (React + Vite + TanStack + shadcn/ui)
 apps/api          API (Hono + Drizzle + Cloudflare Workers/D1/R2)
 packages/shared   Domínio compartilhado: classificação, simulador, estatísticas, pipeline de importação, dados fictícios
 scripts/demo      Gerador de dados fictícios
