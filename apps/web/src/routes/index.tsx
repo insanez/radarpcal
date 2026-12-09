@@ -171,6 +171,13 @@ function AccessPage() {
             </CardContent>
           </Card>
 
+          {config?.ambiente === "referencia" && (
+            <p role="note" className="border-warning/30 bg-warning/10 text-warning rounded-lg border px-3 py-2 text-xs">
+              Ambiente de referência: enquanto a PCAL não publica resultados, a plataforma funciona com os dados reais do concurso{" "}
+              <strong>PCPE 2023</strong> (Cebraspe). Use uma inscrição que conste nos editais desse concurso.
+            </p>
+          )}
+
           {config?.ambiente === "demonstracao" && config.inscricoesDemo.length > 0 && (
             <DemoHints
               itens={config.inscricoesDemo}

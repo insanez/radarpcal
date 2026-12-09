@@ -13,8 +13,8 @@ export function DemoBanner({ ambiente, className }: { ambiente: "demonstracao" |
         </span>
       ) : (
         <span>
-          Ambiente de referência: dados reais do concurso <strong>PCPE 2023</strong> (Cebraspe), usados para validar a plataforma
-          antes das publicações da PCAL.
+          Ambiente de referência: dados reais do concurso <strong>PCPE 2023</strong> (Cebraspe)
+          <span className="hidden sm:inline">, usados para validar a plataforma antes das publicações da PCAL</span>.
         </span>
       )}
     </div>
