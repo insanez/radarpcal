@@ -42,7 +42,7 @@ out.push(
 
 // Só ativa a demonstração se não houver concurso oficial ativo.
 push({
-  sql: "INSERT INTO concursos (id, slug, nome, orgao, banca, ambiente, ativo) VALUES (?, ?, ?, ?, ?, 'demonstracao', CASE WHEN EXISTS (SELECT 1 FROM concursos WHERE ativo = 1 AND ambiente = 'oficial') THEN 0 ELSE 1 END)",
+  sql: "INSERT INTO concursos (id, slug, nome, orgao, banca, ambiente, ativo) VALUES (?, ?, ?, ?, ?, 'demonstracao', CASE WHEN EXISTS (SELECT 1 FROM concursos WHERE ativo = 1) THEN 0 ELSE 1 END)",
   params: [concursoId, demo.concurso.slug, demo.concurso.nome, demo.concurso.orgao, demo.concurso.banca],
 })
 const cargoId = (slug: string) => `cargo_demo_${slug}`
@@ -75,6 +75,11 @@ out.push(
   `INSERT INTO configuracoes (chave, valor) VALUES ('exibir_nomes', 'true') ON CONFLICT(chave) DO NOTHING;`,
   `INSERT INTO configuracoes (chave, valor) VALUES ('turnstile_obrigatorio', 'false') ON CONFLICT(chave) DO NOTHING;`,
 )
+// Inscrições de teste exibidas na tela de acesso APENAS no ambiente de demonstração.
+push({
+  sql: "INSERT INTO configuracoes (chave, valor) VALUES ('inscricoes_demo', ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor",
+  params: [JSON.stringify(demo.inscricoesTeste)],
+})
 
 let versaoDados = 1
 for (const cargo of demo.cargos) {

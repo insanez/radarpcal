@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "8e37efde-0757-4aaf-a2ab-23b6afb3bd7c",
+  "id": "85f4fbcf-24b8-48f3-8d97-79647af49057",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "administradores": {
@@ -155,6 +155,21 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "classificacao_oficial_pcd": {
+          "name": "classificacao_oficial_pcd",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "sub_judice": {
+          "name": "sub_judice",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "anonimizado": {
           "name": "anonimizado",
@@ -1420,6 +1435,13 @@
         },
         "posicao_oficial": {
           "name": "posicao_oficial",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "posicao_oficial_pcd": {
+          "name": "posicao_oficial_pcd",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,

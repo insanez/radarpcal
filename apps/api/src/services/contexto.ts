@@ -2,6 +2,8 @@ import type { CargoSlug, RegrasClassificacao } from "@radar/shared"
 import type { Env } from "../env"
 import { ApiError } from "../lib/http"
 
+export type Ambiente = "demonstracao" | "referencia" | "oficial"
+
 export interface CargoCtx {
   id: string
   slug: CargoSlug
@@ -13,7 +15,7 @@ export interface CargoCtx {
 }
 
 export interface Contexto {
-  concurso: { id: string; slug: string; nome: string; ambiente: "demonstracao" | "oficial" }
+  concurso: { id: string; slug: string; nome: string; ambiente: Ambiente }
   cargos: CargoCtx[]
   versaoDados: number
   exibirNomes: boolean
@@ -60,8 +62,9 @@ export async function contexto(env: Env): Promise<Contexto> {
   const ctx: Contexto = {
     concurso,
     versaoDados: versao,
-    // Dados nominais reais ficam desabilitados por padrão até revisão da base legal.
-    exibirNomes: concurso.ambiente === "demonstracao" ? conf.exibir_nomes !== false : conf.exibir_nomes === true,
+    // As listas do Cebraspe são públicas e nominais: nomes aparecem por padrão.
+    // O administrador pode ocultá-los em Configurações (exibir_nomes = false).
+    exibirNomes: conf.exibir_nomes !== false,
     turnstileObrigatorio: conf.turnstile_obrigatorio === true,
     cargos: cargosRows.results.map((r) => ({
       id: r.id as string,

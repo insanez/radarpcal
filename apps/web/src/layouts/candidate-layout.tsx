@@ -34,7 +34,7 @@ export function CandidateLayout() {
     <SidebarProvider>
       <AppSidebar items={CANDIDATE_NAV} groupLabel="Área do candidato" onLogout={() => logout.mutate()} />
       <SidebarInset className="min-w-0">
-        {sessao.concurso.ambiente === "demonstracao" && <DemoBanner />}
+        {sessao.concurso.ambiente !== "oficial" && <DemoBanner ambiente={sessao.concurso.ambiente} />}
         <header className="bg-background/90 supports-[backdrop-filter]:bg-background/75 sticky top-0 z-30 flex h-14 items-center gap-2 border-b px-3 backdrop-blur md:px-4">
           <LogoMark className="size-7 md:hidden" />
           <SidebarTrigger className="hidden md:inline-flex" />

@@ -1,0 +1,74 @@
+{
+  "$comentario": "Sequência real de publicações do concurso PCPE 2023 (Cebraspe) usada como ambiente de REFERÊNCIA. Cada passo vira uma importação + versão publicada, na ordem em que o Cebraspe divulgou. 'acaoNaoLocalizados' registra a decisão do administrador para quem não aparece na lista, sempre com base no edital (subitem citado em 'fundamento').",
+  "concurso": {
+    "id": "conc_pcpe2023",
+    "slug": "pcpe-2023-referencia",
+    "nome": "PCPE 2023 (referência)",
+    "orgao": "Polícia Civil de Pernambuco",
+    "banca": "Cebraspe",
+    "evento": "PC_PE_23",
+    "api": "https://apis.cebraspe.org.br/cebraspe/eventos/PC_PE_23",
+    "cdn": "https://cdn.cebraspe.org.br/concursos/PC_PE_23/arquivos/"
+  },
+  "cargos": [
+    {
+      "slug": "agente",
+      "nome": "Agente de Polícia",
+      "limites": { "objetivaMax": 6000, "discursivaMax": 3000 },
+      "regras": {
+        "pesos": { "objetiva": 1, "discursiva": 1 },
+        "criteriosDesempate": ["maior_idade"],
+        "vagas": { "ampla": 237, "negros": 0, "pcd": 13 },
+        "cadastroReserva": { "ampla": 0, "negros": 0, "pcd": 0 },
+        "reverterVagasNaoPreenchidas": true
+      },
+      "fonteRegras": "Edital nº 1 (abertura): itens 2 (vagas), 8.1 e 9.2 (pontuação), 17.1 (nota final) e 17.6 (desempate)"
+    },
+    {
+      "slug": "escrivao",
+      "nome": "Escrivão de Polícia",
+      "limites": { "objetivaMax": 6000, "discursivaMax": 3000 },
+      "regras": {
+        "pesos": { "objetiva": 1, "discursiva": 1 },
+        "criteriosDesempate": ["maior_idade"],
+        "vagas": { "ampla": 142, "negros": 0, "pcd": 8 },
+        "cadastroReserva": { "ampla": 0, "negros": 0, "pcd": 0 },
+        "reverterVagasNaoPreenchidas": true
+      },
+      "fonteRegras": "Edital nº 1 (abertura): itens 2 (vagas), 8.1 e 9.2 (pontuação), 17.1 (nota final) e 17.6 (desempate)"
+    }
+  ],
+  "etapas": [
+    { "id": "pcpe-etapa-objetiva", "tipo": "objetiva", "nome": "Provas objetivas", "cargos": ["agente", "escrivao"], "editalResultado": 5, "descricao": "Caráter eliminatório e classificatório. 60 pontos; elimina quem obtiver menos de 24,00." },
+    { "id": "pcpe-etapa-discursiva", "tipo": "discursiva", "nome": "Prova discursiva", "cargos": ["agente", "escrivao"], "editalResultado": 6, "descricao": "Redação de 30 pontos (P3). Elimina quem obtiver NPD inferior a 12,00." },
+    { "id": "pcpe-etapa-digitacao", "tipo": "digitacao", "nome": "Prova prática de digitação", "cargos": ["escrivao"], "editalResultado": 9, "descricao": "Somente Escrivão. Caráter eliminatório: nota zero elimina." },
+    { "id": "pcpe-etapa-medico", "tipo": "medico", "nome": "Exames médicos e avaliação biopsicossocial", "cargos": ["agente", "escrivao"], "editalResultado": 14, "descricao": "Caráter eliminatório. Resultado individual não é exibido; apenas agregados." },
+    { "id": "pcpe-etapa-taf", "tipo": "taf", "nome": "Prova de capacidade física", "cargos": ["agente", "escrivao"], "editalResultado": 19, "descricao": "Caráter eliminatório." },
+    { "id": "pcpe-etapa-psicologico", "tipo": "psicologico", "nome": "Avaliação psicológica", "cargos": ["agente", "escrivao"], "editalResultado": 23, "descricao": "Caráter eliminatório. Resultado individual não é exibido; apenas agregados." },
+    { "id": "pcpe-etapa-investigacao", "tipo": "investigacao_social", "nome": "Investigação social", "cargos": ["agente", "escrivao"], "editalResultado": 23, "descricao": "Caráter eliminatório. Resultado individual não é exibido; apenas agregados." },
+    { "id": "pcpe-etapa-primeira", "tipo": "resultado_final", "nome": "Resultado final na 1ª etapa", "cargos": ["agente", "escrivao"], "editalResultado": 23, "descricao": "Classificação oficial após todas as fases da 1ª etapa (nota final = objetivas + discursiva)." },
+    { "id": "pcpe-etapa-curso", "tipo": "curso_formacao", "nome": "Curso de Formação Profissional", "cargos": ["agente", "escrivao"], "editalResultado": 36, "descricao": "2ª etapa, eliminatória. Convocação dentro do número de vagas (Edital nº 29) e remanejamentos posteriores." },
+    { "id": "pcpe-etapa-final", "tipo": "resultado_final", "nome": "Resultado final no concurso", "cargos": ["agente", "escrivao"], "editalResultado": 36, "descricao": "1ª turma no Edital nº 36 e 2ª turma no Edital nº 58." }
+  ],
+  "passos": [
+    { "edital": 5, "cargos": ["agente", "escrivao"], "tipos": ["notas"], "campos": ["notaObjetiva"], "etapa": "pcpe-etapa-objetiva", "tipoResultado": "definitivo", "acaoNaoLocalizados": "manter", "titulo": "Resultado final nas provas objetivas", "fundamento": "Edital nº 5, item 1: candidatos aprovados nas objetivas e com discursiva corrigida (subitem 8.12)." },
+    { "edital": 5, "cargos": ["agente", "escrivao"], "tipos": ["notas"], "campos": ["notaDiscursiva"], "etapa": "pcpe-etapa-discursiva", "tipoResultado": "provisorio", "acaoNaoLocalizados": "manter", "titulo": "Resultado provisório na prova discursiva" },
+    { "edital": 6, "cargos": ["agente", "escrivao"], "tipos": ["notas"], "campos": ["notaDiscursiva"], "etapa": "pcpe-etapa-discursiva", "tipoResultado": "definitivo", "acaoNaoLocalizados": "manter", "notasMinimas": { "discursiva": 1200 }, "titulo": "Resultado final na prova discursiva", "fundamento": "Edital nº 1, subitem 9.8.6.1: elimina NPD inferior a 12,00." },
+    { "edital": 6, "cargos": ["escrivao"], "tipos": ["convocacao"], "etapa": "pcpe-etapa-discursiva", "tipoResultado": "definitivo", "acaoNaoLocalizados": "eliminado", "situacaoPresentes": "ativo", "titulo": "Convocação para a prova prática de digitação", "fundamento": "Edital nº 1, subitem 11.3: o candidato não convocado para a fase seguinte está eliminado." },
+    { "edital": 8, "cargos": ["escrivao"], "tipos": ["notas"], "etapa": "pcpe-etapa-digitacao", "tipoResultado": "provisorio", "acaoNaoLocalizados": "pendente", "situacaoPresentes": "ativo", "titulo": "Resultado provisório na prova prática de digitação" },
+    { "edital": 9, "cargos": ["escrivao"], "tipos": ["notas"], "notaMinimaColuna": { "digitacao": "0.01" }, "etapa": "pcpe-etapa-digitacao", "tipoResultado": "definitivo", "acaoNaoLocalizados": "eliminado", "situacaoPresentes": "ativo", "titulo": "Resultado final na prova prática de digitação", "fundamento": "Edital nº 1: nota zero na digitação elimina; ausentes estão eliminados." },
+    { "edital": 9, "cargos": ["agente", "escrivao"], "tipos": ["convocacao"], "secao": "2.", "etapa": "pcpe-etapa-medico", "tipoResultado": "definitivo", "acaoNaoLocalizados": "eliminado", "situacaoPresentes": "ativo", "titulo": "Convocação para os exames médicos", "fundamento": "Edital nº 1, subitem 11.3 (cláusula de barreira: 950 + 50 PcD para Agente)." },
+    { "edital": 11, "cargos": ["agente", "escrivao"], "tipos": ["aptos", "pendentes"], "secao": "1.", "etapa": "pcpe-etapa-medico", "tipoResultado": "provisorio", "acaoNaoLocalizados": "pendente", "situacaoPresentes": "ativo", "titulo": "Resultado provisório nos exames médicos" },
+    { "edital": 14, "cargos": ["agente", "escrivao"], "tipos": ["aptos", "pendentes"], "secao": "2.", "etapa": "pcpe-etapa-medico", "tipoResultado": "definitivo", "acaoNaoLocalizados": "eliminado", "situacaoPresentes": "ativo", "titulo": "Resultado final nos exames médicos", "fundamento": "Relação final de aptos; gestantes ficam pendentes." },
+    { "edital": 17, "cargos": ["agente", "escrivao"], "tipos": ["aptos", "pendentes"], "etapa": "pcpe-etapa-taf", "tipoResultado": "provisorio", "acaoNaoLocalizados": "pendente", "situacaoPresentes": "ativo", "titulo": "Resultado provisório na prova de capacidade física" },
+    { "edital": 19, "cargos": ["agente", "escrivao"], "tipos": ["aptos", "pendentes"], "etapa": "pcpe-etapa-taf", "tipoResultado": "definitivo", "acaoNaoLocalizados": "eliminado", "situacaoPresentes": "ativo", "titulo": "Resultado final na prova de capacidade física", "fundamento": "Relação final de aptos." },
+    { "edital": 22, "cargos": ["agente", "escrivao"], "tipos": ["aptos"], "secao": "1.", "etapa": "pcpe-etapa-psicologico", "tipoResultado": "provisorio", "acaoNaoLocalizados": "pendente", "situacaoPresentes": "ativo", "titulo": "Resultado provisório na avaliação psicológica" },
+    { "edital": 22, "cargos": ["agente", "escrivao"], "tipos": ["aptos"], "secao": "2.", "etapa": "pcpe-etapa-investigacao", "tipoResultado": "provisorio", "acaoNaoLocalizados": "pendente", "situacaoPresentes": "manter", "titulo": "Resultado provisório na investigação social" },
+    { "edital": 23, "cargos": ["agente", "escrivao"], "tipos": ["aptos"], "secao": "1.", "etapa": "pcpe-etapa-psicologico", "tipoResultado": "definitivo", "acaoNaoLocalizados": "eliminado", "situacaoPresentes": "ativo", "titulo": "Resultado final na avaliação psicológica", "fundamento": "Relação final de aptos." },
+    { "edital": 23, "cargos": ["agente", "escrivao"], "tipos": ["aptos"], "secao": "2.", "etapa": "pcpe-etapa-investigacao", "tipoResultado": "definitivo", "acaoNaoLocalizados": "eliminado", "situacaoPresentes": "manter", "titulo": "Resultado final na investigação social", "fundamento": "Relação final de recomendados." },
+    { "edital": 23, "cargos": ["agente", "escrivao"], "tipos": ["classificacao"], "etapa": "pcpe-etapa-primeira", "tipoResultado": "definitivo", "acaoNaoLocalizados": "manter", "titulo": "Resultado final na 1ª etapa", "fundamento": "Classificação oficial publicada pelo Cebraspe." },
+    { "edital": 29, "cargos": ["agente", "escrivao"], "tipos": ["convocacao"], "etapa": "pcpe-etapa-curso", "tipoResultado": "definitivo", "acaoNaoLocalizados": "manter", "situacaoPresentes": "ativo", "titulo": "Convocação para o Curso de Formação Profissional", "fundamento": "Os demais classificados aguardam remanejamentos (não são eliminados)." },
+    { "edital": 36, "cargos": ["agente", "escrivao"], "tipos": ["classificacao"], "etapa": "pcpe-etapa-final", "tipoResultado": "definitivo", "acaoNaoLocalizados": "manter", "titulo": "Resultado final no concurso (1ª turma)" },
+    { "edital": 58, "cargos": ["agente", "escrivao"], "tipos": ["classificacao"], "etapa": "pcpe-etapa-final", "tipoResultado": "definitivo", "acaoNaoLocalizados": "manter", "titulo": "Resultado final no concurso (2ª turma)" }
+  ]
+}

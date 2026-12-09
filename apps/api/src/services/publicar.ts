@@ -107,8 +107,8 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
   const novos = e.novoEstado.filter((c) => !anteriorPorId.has(c.id))
   for (const lote of chunks(novos)) {
     stmts.push({
-      sql: `INSERT INTO candidatos (id, concurso_id, cargo_id, inscricao, nome, nome_normalizado, modalidades, situacao, nota_objetiva, nota_discursiva, classificacao_oficial)
-            SELECT j.value->>'id', ?, ?, j.value->>'inscricao', j.value->>'nome', j.value->>'nn', j.value->>'mod', j.value->>'sit', j.value->>'obj', j.value->>'disc', j.value->>'of'
+      sql: `INSERT INTO candidatos (id, concurso_id, cargo_id, inscricao, nome, nome_normalizado, modalidades, situacao, nota_objetiva, nota_discursiva, classificacao_oficial, classificacao_oficial_pcd, sub_judice)
+            SELECT j.value->>'id', ?, ?, j.value->>'inscricao', j.value->>'nome', j.value->>'nn', j.value->>'mod', j.value->>'sit', j.value->>'obj', j.value->>'disc', j.value->>'of', j.value->>'ofp', j.value->>'sj'
               FROM json_each(?) j`,
       params: [
         e.concursoId,
@@ -124,6 +124,8 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
             obj: c.notaObjetiva,
             disc: c.notaDiscursiva,
             of: c.classificacaoOficial,
+            ofp: c.classificacaoOficialPcd,
+            sj: c.subJudice ? 1 : 0,
           })),
         ),
       ],
@@ -137,19 +139,31 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
         a.notaObjetiva !== c.notaObjetiva ||
         a.notaDiscursiva !== c.notaDiscursiva ||
         a.classificacaoOficial !== c.classificacaoOficial ||
+        a.classificacaoOficialPcd !== c.classificacaoOficialPcd ||
+        a.subJudice !== c.subJudice ||
         a.modalidades.join(";") !== c.modalidades.join(";"))
     )
   })
   for (const lote of chunks(alterados)) {
     stmts.push({
       sql: `UPDATE candidatos SET situacao = j.sit, nota_objetiva = j.obj, nota_discursiva = j.disc, classificacao_oficial = j.oficial, modalidades = j.mods,
+                    classificacao_oficial_pcd = j.oficial_pcd, sub_judice = j.sj,
                     atualizado_em = ?
-              FROM (SELECT value->>'id' AS id, value->>'sit' AS sit, value->>'obj' AS obj, value->>'disc' AS disc, value->>'of' AS oficial, value->>'mod' AS mods FROM json_each(?)) AS j
+              FROM (SELECT value->>'id' AS id, value->>'sit' AS sit, value->>'obj' AS obj, value->>'disc' AS disc, value->>'of' AS oficial, value->>'ofp' AS oficial_pcd, value->>'sj' AS sj, value->>'mod' AS mods FROM json_each(?)) AS j
              WHERE candidatos.id = j.id`,
       params: [
         e.publicadaEm,
         JSON.stringify(
-          lote.map((c) => ({ id: c.id, sit: c.situacao, obj: c.notaObjetiva, disc: c.notaDiscursiva, of: c.classificacaoOficial, mod: c.modalidades.join(";") })),
+          lote.map((c) => ({
+            id: c.id,
+            sit: c.situacao,
+            obj: c.notaObjetiva,
+            disc: c.notaDiscursiva,
+            of: c.classificacaoOficial,
+            ofp: c.classificacaoOficialPcd,
+            sj: c.subJudice ? 1 : 0,
+            mod: c.modalidades.join(";"),
+          })),
         ),
       ],
     })
@@ -175,6 +189,7 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
       p: k.posicao,
       pa: anterior,
       po: c.classificacaoOficial,
+      pop: c.classificacaoOficialPcd,
       pn: k.posicaoModalidade.negros ?? null,
       pp: k.posicaoModalidade.pcd ?? null,
       o: c.notaObjetiva,
@@ -190,8 +205,8 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
   })
   for (const lote of chunks(linhas)) {
     stmts.push({
-      sql: `INSERT INTO snapshots_classificacao (versao_id, candidato_id, posicao, posicao_anterior, posicao_oficial, posicao_negros, posicao_pcd, nota_objetiva, nota_discursiva, nota_total, situacao, zona, zona_modalidade, empate_pendente, distancia_imediatas, distancia_reserva)
-            SELECT ?, value->>'c', value->>'p', value->>'pa', value->>'po', value->>'pn', value->>'pp', value->>'o', value->>'d', value->>'t', value->>'s', value->>'z', value->>'zm', value->>'e', value->>'di', value->>'dr'
+      sql: `INSERT INTO snapshots_classificacao (versao_id, candidato_id, posicao, posicao_anterior, posicao_oficial, posicao_oficial_pcd, posicao_negros, posicao_pcd, nota_objetiva, nota_discursiva, nota_total, situacao, zona, zona_modalidade, empate_pendente, distancia_imediatas, distancia_reserva)
+            SELECT ?, value->>'c', value->>'p', value->>'pa', value->>'po', value->>'pop', value->>'pn', value->>'pp', value->>'o', value->>'d', value->>'t', value->>'s', value->>'z', value->>'zm', value->>'e', value->>'di', value->>'dr'
               FROM json_each(?)`,
       params: [e.versaoId, JSON.stringify(lote)],
     })

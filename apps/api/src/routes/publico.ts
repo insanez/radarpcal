@@ -19,6 +19,12 @@ publico.get("/config", async (c) => {
     concurso: ctx.concurso.nome,
     turnstileSiteKey: c.env.TURNSTILE_SECRET_KEY ? (c.env.TURNSTILE_SITE_KEY ?? null) : null,
     ultimaAtualizacao: ultima,
+    inscricoesDemo:
+      ctx.concurso.ambiente === "demonstracao"
+        ? JSON.parse(
+            (await c.env.DB.prepare("SELECT valor FROM configuracoes WHERE chave = 'inscricoes_demo'").first<{ valor: string }>())?.valor ?? "[]",
+          )
+        : [],
   })
 })
 

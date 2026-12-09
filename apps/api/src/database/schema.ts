@@ -21,8 +21,12 @@ export const concursos = sqliteTable("concursos", {
   nome: text("nome").notNull(),
   orgao: text("orgao").notNull(),
   banca: text("banca").notNull(),
-  /** "demonstracao" nunca se mistura com "oficial". */
-  ambiente: text("ambiente", { enum: ["demonstracao", "oficial"] }).notNull(),
+  /**
+   * "oficial": o concurso acompanhado (PCAL 2026).
+   * "referencia": concurso anterior real (ex.: PCPE 2023) usado para validar o fluxo com documentos reais.
+   * "demonstracao": dados fictícios. Os ambientes nunca se misturam: cada concurso tem seus próprios registros.
+   */
+  ambiente: text("ambiente", { enum: ["demonstracao", "referencia", "oficial"] }).notNull(),
   ativo: integer("ativo", { mode: "boolean" }).notNull().default(false),
   criadoEm: criadoEm(),
 })
@@ -118,6 +122,8 @@ export const candidatos = sqliteTable(
     notaObjetiva: integer("nota_objetiva"),
     notaDiscursiva: integer("nota_discursiva"),
     classificacaoOficial: integer("classificacao_oficial"),
+    classificacaoOficialPcd: integer("classificacao_oficial_pcd"),
+    subJudice: integer("sub_judice", { mode: "boolean" }).notNull().default(false),
     anonimizado: integer("anonimizado", { mode: "boolean" }).notNull().default(false),
     criadoEm: criadoEm(),
     atualizadoEm: text("atualizado_em").notNull().default(agora),
@@ -204,6 +210,7 @@ export const snapshotsClassificacao = sqliteTable(
     posicao: integer("posicao"),
     posicaoAnterior: integer("posicao_anterior"),
     posicaoOficial: integer("posicao_oficial"),
+    posicaoOficialPcd: integer("posicao_oficial_pcd"),
     posicaoNegros: integer("posicao_negros"),
     posicaoPcd: integer("posicao_pcd"),
     notaObjetiva: integer("nota_objetiva"),
