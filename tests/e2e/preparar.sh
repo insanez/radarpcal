@@ -7,6 +7,7 @@ export WRANGLER_SEND_METRICS=false
 ESTADO=.wrangler/e2e
 rm -rf "$ESTADO"
 [ -f .dev.vars ] || cp .dev.vars.example .dev.vars
+pnpm -s demo:generate >/dev/null
 pnpm -s demo:seed >/dev/null
 pnpm -s exec wrangler d1 migrations apply DB --local --persist-to "$ESTADO" >/dev/null
 pnpm -s exec wrangler d1 execute DB --local --persist-to "$ESTADO" --file scripts/demo/out/seed.sql >/dev/null
