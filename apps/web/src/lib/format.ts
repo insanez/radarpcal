@@ -2,7 +2,7 @@ export { formatScore, formatInt, formatPct, mascararInscricao } from "@radar/sha
 
 const dateFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
 const dateLongFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" })
-const dateTimeFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+const dateTimeFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Maceio" })
 
 /** Datas sem hora (AAAA-MM-DD) são tratadas como datas civis, sem fuso. */
 export function formatDate(iso: string | null | undefined, long = false): string {

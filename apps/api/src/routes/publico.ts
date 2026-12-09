@@ -4,7 +4,8 @@ import type { AppEnv } from "../env"
 import { ApiError, naoAutorizado } from "../lib/http"
 import { ipCliente, limitar } from "../middleware/rate-limit"
 import { cargoPorId, cargoPorSlug, contexto } from "../services/contexto"
-import { criarSessao, lerSessao, registrarAcesso, revogarSessao } from "../services/sessao"
+import { registrarVisita } from "../services/metricas"
+import { criarSessao, lerSessao, revogarSessao } from "../services/sessao"
 import { validarTurnstile } from "../services/turnstile"
 
 const FALHA_ACESSO = "Não foi possível validar os dados informados. Confira o cargo e o número de inscrição."
@@ -79,7 +80,7 @@ publico.post(
       throw new ApiError(401, FALHA_ACESSO, "acesso_negado")
     }
     const s = await criarSessao(c, cand.id, cargo.id)
-    c.executionCtx.waitUntil(registrarAcesso(c.env.DB, cand.id, cargo.id))
+    c.executionCtx.waitUntil(registrarVisita(c.env, s.id, cargo.id, "acesso").catch(() => {}))
     return c.json(await dadosSessao(c, s), 201)
   },
 )

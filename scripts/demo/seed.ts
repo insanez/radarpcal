@@ -25,7 +25,6 @@ const push = (s: Stmt) => out.push(stmtParaSql(s))
 const doDemo = `(SELECT id FROM cargos WHERE concurso_id = '${concursoId}')`
 out.push(
   `DELETE FROM sessoes WHERE cargo_id IN ${doDemo};`,
-  `DELETE FROM metricas_acesso WHERE cargo_id IN ${doDemo};`,
   `DELETE FROM snapshots_estatisticas WHERE versao_id IN (SELECT id FROM versoes_ranking WHERE cargo_id IN ${doDemo});`,
   `DELETE FROM snapshots_classificacao WHERE versao_id IN (SELECT id FROM versoes_ranking WHERE cargo_id IN ${doDemo});`,
   `DELETE FROM versoes_ranking WHERE cargo_id IN ${doDemo};`,

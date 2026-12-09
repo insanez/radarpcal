@@ -23,18 +23,20 @@ export function AppSidebar({
   onLogout,
   logoutLabel = "Sair",
   footerExtra,
+  homeTo = "/painel",
 }: {
   items: NavItem[]
   groupLabel: string
   onLogout?: () => void
   logoutLabel?: string
   footerExtra?: React.ReactNode
+  homeTo?: "/painel" | "/admin"
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader className="h-14 justify-center border-b border-sidebar-border px-3">
-        <Link to="/painel" className="flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring" aria-label="Radar PCAL 2026 — Meu painel">
+        <Link to={homeTo} className="flex items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring" aria-label="Radar PCAL 2026 — Início">
           <Logo className="group-data-[collapsible=icon]:[&>div]:hidden" />
         </Link>
       </SidebarHeader>

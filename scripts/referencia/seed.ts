@@ -81,7 +81,6 @@ const pubDoEdital = (n: number) => {
 const doConc = `(SELECT id FROM cargos WHERE concurso_id = '${C}')`
 out.push(
   `DELETE FROM sessoes WHERE cargo_id IN ${doConc};`,
-  `DELETE FROM metricas_acesso WHERE cargo_id IN ${doConc};`,
   `DELETE FROM snapshots_estatisticas WHERE versao_id IN (SELECT id FROM versoes_ranking WHERE cargo_id IN ${doConc});`,
   `DELETE FROM snapshots_classificacao WHERE versao_id IN (SELECT id FROM versoes_ranking WHERE cargo_id IN ${doConc});`,
   `DELETE FROM versoes_ranking WHERE cargo_id IN ${doConc};`,

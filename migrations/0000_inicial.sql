@@ -130,16 +130,30 @@ CREATE TABLE `logs_auditoria` (
 --> statement-breakpoint
 CREATE INDEX `logs_entidade_idx` ON `logs_auditoria` (`entidade`,`entidade_id`);--> statement-breakpoint
 CREATE INDEX `logs_criado_idx` ON `logs_auditoria` (`criado_em`);--> statement-breakpoint
-CREATE TABLE `metricas_acesso` (
-	`dia` text NOT NULL,
-	`candidato_id` text NOT NULL,
+CREATE TABLE `metricas_visitantes` (
+	`hora` text NOT NULL,
+	`visitante` text NOT NULL,
 	`cargo_id` text NOT NULL,
-	`acessos` integer DEFAULT 1 NOT NULL,
-	PRIMARY KEY(`dia`, `candidato_id`),
-	FOREIGN KEY (`candidato_id`) REFERENCES `candidatos`(`id`) ON UPDATE no action ON DELETE cascade
+	PRIMARY KEY(`hora`, `visitante`)
 );
 --> statement-breakpoint
-CREATE INDEX `metricas_dia_idx` ON `metricas_acesso` (`dia`,`cargo_id`);--> statement-breakpoint
+CREATE INDEX `metricas_visitantes_hora_idx` ON `metricas_visitantes` (`hora`,`cargo_id`);--> statement-breakpoint
+CREATE TABLE `metricas_visitas` (
+	`hora` text NOT NULL,
+	`cargo_id` text NOT NULL,
+	`pagina` text NOT NULL,
+	`visualizacoes` integer DEFAULT 1 NOT NULL,
+	PRIMARY KEY(`hora`, `cargo_id`, `pagina`)
+);
+--> statement-breakpoint
+CREATE TABLE `presenca` (
+	`visitante` text PRIMARY KEY NOT NULL,
+	`cargo_id` text NOT NULL,
+	`pagina` text,
+	`visto_em` text NOT NULL
+);
+--> statement-breakpoint
+CREATE INDEX `presenca_visto_idx` ON `presenca` (`visto_em`);--> statement-breakpoint
 CREATE TABLE `publicacoes` (
 	`id` text PRIMARY KEY NOT NULL,
 	`concurso_id` text NOT NULL,

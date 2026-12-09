@@ -18,6 +18,7 @@ import { LogoMark } from "@/components/logo"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { sessaoQuery } from "@/features/sessao/queries"
 import { useLogout } from "@/features/sessao/use-logout"
+import { useVisita } from "@/hooks/use-visita"
 import { formatDate } from "@/lib/format"
 import { AppSidebar } from "./app-sidebar"
 import { MobileNavigation } from "./mobile-navigation"
@@ -27,6 +28,7 @@ export function CandidateLayout() {
   const { data: sessao } = useSuspenseQuery(sessaoQuery)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const logout = useLogout()
+  useVisita(pathname)
   const title = PAGE_TITLES[pathname] ?? "Radar PCAL"
   if (!sessao) return null
 

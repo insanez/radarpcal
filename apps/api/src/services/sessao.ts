@@ -39,12 +39,3 @@ export async function revogarSessao(c: Context<AppEnv>) {
   if (token) await c.env.DB.prepare("UPDATE sessoes SET revogada_em = ? WHERE id = ?").bind(new Date().toISOString(), await sha256(token)).run()
   deleteCookie(c, nomeCookie(c), { path: "/", secure: https(c) })
 }
-
-/** Registra acessos agregados por candidato e dia (sem IP, sem dados pessoais adicionais). */
-export async function registrarAcesso(db: D1Database, candidatoId: string, cargoId: string) {
-  const dia = new Date().toISOString().slice(0, 10)
-  await db
-    .prepare("INSERT INTO metricas_acesso (dia, candidato_id, cargo_id, acessos) VALUES (?, ?, ?, 1) ON CONFLICT(dia, candidato_id) DO UPDATE SET acessos = acessos + 1")
-    .bind(dia, candidatoId, cargoId)
-    .run()
-}

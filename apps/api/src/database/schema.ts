@@ -254,15 +254,42 @@ export const sessoes = sqliteTable(
   (t) => [index("sessoes_candidato_idx").on(t.candidatoId), index("sessoes_expira_idx").on(t.expiraEm)],
 )
 
-export const metricasAcesso = sqliteTable(
-  "metricas_acesso",
+/**
+ * Métricas de acesso ANÔNIMAS. Nenhuma tabela liga um acesso a um candidato ou inscrição:
+ * o "visitante" é um HMAC da sessão com rotação diária (não reversível e não correlacionável
+ * entre dias). Não armazenamos IP nem user agent.
+ */
+export const metricasVisitas = sqliteTable(
+  "metricas_visitas",
   {
-    dia: text("dia").notNull(), // AAAA-MM-DD (UTC)
-    candidatoId: text("candidato_id").notNull().references(() => candidatos.id, { onDelete: "cascade" }),
+    hora: text("hora").notNull(), // AAAA-MM-DDTHH (UTC)
     cargoId: text("cargo_id").notNull(),
-    acessos: integer("acessos").notNull().default(1),
+    pagina: text("pagina").notNull(),
+    visualizacoes: integer("visualizacoes").notNull().default(1),
   },
-  (t) => [primaryKey({ columns: [t.dia, t.candidatoId] }), index("metricas_dia_idx").on(t.dia, t.cargoId)],
+  (t) => [primaryKey({ columns: [t.hora, t.cargoId, t.pagina] })],
+)
+
+export const metricasVisitantes = sqliteTable(
+  "metricas_visitantes",
+  {
+    hora: text("hora").notNull(), // AAAA-MM-DDTHH (UTC)
+    visitante: text("visitante").notNull(),
+    cargoId: text("cargo_id").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.hora, t.visitante] }), index("metricas_visitantes_hora_idx").on(t.hora, t.cargoId)],
+)
+
+/** Presença para o indicador "online agora" (limpa diariamente pelo cron). */
+export const presenca = sqliteTable(
+  "presenca",
+  {
+    visitante: text("visitante").primaryKey(),
+    cargoId: text("cargo_id").notNull(),
+    pagina: text("pagina"),
+    vistoEm: text("visto_em").notNull(),
+  },
+  (t) => [index("presenca_visto_idx").on(t.vistoEm)],
 )
 
 export const administradores = sqliteTable("administradores", {

@@ -14,7 +14,9 @@ import {
   ranking,
 } from "../services/consultas"
 import { cargoPorId, contexto } from "../services/contexto"
+import { PAGINAS, registrarVisita } from "../services/metricas"
 import { cargoQuery, compararQuery, publicacoesQuery, rankingQuery } from "../validators/candidato"
+import { z } from "zod"
 
 /** Todas as rotas exigem sessão válida e passam por rate limiting por sessão. */
 export const candidato = new Hono<AppEnv>()
@@ -64,3 +66,15 @@ candidato.get("/cronograma", async (c) => {
 })
 
 candidato.get("/publicacoes", async (c) => c.json(await publicacoes(c.env, publicacoesQuery.parse(c.req.query()))))
+
+/**
+ * Métrica anônima de navegação (página vista / presença). Não altera nenhum dado exibido no site.
+ * `pulso` = true apenas mantém a presença ("online agora") sem contar nova visualização.
+ */
+const visitaBody = z.object({ pagina: z.enum(PAGINAS), pulso: z.boolean().optional() })
+candidato.post("/visita", async (c) => {
+  const { pagina, pulso } = visitaBody.parse(await c.req.json().catch(() => ({})))
+  const s = c.get("sessao")
+  c.executionCtx.waitUntil(registrarVisita(c.env, s.id, s.cargoId, pagina, !pulso).catch(() => {}))
+  return c.body(null, 204)
+})

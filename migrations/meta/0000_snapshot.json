@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "85f4fbcf-24b8-48f3-8d97-79647af49057",
+  "id": "0e60299a-294f-49f2-a0d8-9c1f1a83117b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "administradores": {
@@ -927,18 +927,59 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "metricas_acesso": {
-      "name": "metricas_acesso",
+    "metricas_visitantes": {
+      "name": "metricas_visitantes",
       "columns": {
-        "dia": {
-          "name": "dia",
+        "hora": {
+          "name": "hora",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "candidato_id": {
-          "name": "candidato_id",
+        "visitante": {
+          "name": "visitante",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "metricas_visitantes_hora_idx": {
+          "name": "metricas_visitantes_hora_idx",
+          "columns": [
+            "hora",
+            "cargo_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "metricas_visitantes_hora_visitante_pk": {
+          "columns": [
+            "hora",
+            "visitante"
+          ],
+          "name": "metricas_visitantes_hora_visitante_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "metricas_visitas": {
+      "name": "metricas_visitas",
+      "columns": {
+        "hora": {
+          "name": "hora",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -951,8 +992,15 @@
           "notNull": true,
           "autoincrement": false
         },
-        "acessos": {
-          "name": "acessos",
+        "pagina": {
+          "name": "pagina",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "visualizacoes": {
+          "name": "visualizacoes",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -960,40 +1008,64 @@
           "default": 1
         }
       },
-      "indexes": {
-        "metricas_dia_idx": {
-          "name": "metricas_dia_idx",
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "metricas_visitas_hora_cargo_id_pagina_pk": {
           "columns": [
-            "dia",
-            "cargo_id"
+            "hora",
+            "cargo_id",
+            "pagina"
+          ],
+          "name": "metricas_visitas_hora_cargo_id_pagina_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "presenca": {
+      "name": "presenca",
+      "columns": {
+        "visitante": {
+          "name": "visitante",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "cargo_id": {
+          "name": "cargo_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "pagina": {
+          "name": "pagina",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "visto_em": {
+          "name": "visto_em",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "presenca_visto_idx": {
+          "name": "presenca_visto_idx",
+          "columns": [
+            "visto_em"
           ],
           "isUnique": false
         }
       },
-      "foreignKeys": {
-        "metricas_acesso_candidato_id_candidatos_id_fk": {
-          "name": "metricas_acesso_candidato_id_candidatos_id_fk",
-          "tableFrom": "metricas_acesso",
-          "tableTo": "candidatos",
-          "columnsFrom": [
-            "candidato_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "metricas_acesso_dia_candidato_id_pk": {
-          "columns": [
-            "dia",
-            "candidato_id"
-          ],
-          "name": "metricas_acesso_dia_candidato_id_pk"
-        }
-      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
     },

@@ -5,6 +5,7 @@ import { seguranca } from "./middleware/security"
 import { admin } from "./routes/admin"
 import { candidato } from "./routes/candidato"
 import { publico } from "./routes/publico"
+import { limparMetricas } from "./services/metricas"
 
 const app = new Hono<AppEnv>().basePath("/api")
 app.use("*", seguranca)
@@ -24,5 +25,6 @@ export default {
   async scheduled(_e: ScheduledController, env: Env) {
     const limite = new Date(Date.now() - 7 * 864e5).toISOString()
     await env.DB.prepare("DELETE FROM sessoes WHERE expira_em < ? OR (revogada_em IS NOT NULL AND revogada_em < ?)").bind(new Date().toISOString(), limite).run()
+    await limparMetricas(env)
   },
 } satisfies ExportedHandler<Env>
