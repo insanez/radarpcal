@@ -16,3 +16,5 @@ __pycache__/
 scripts/demo/out/
 scripts/referencia/pcpe2023/cache/
 scripts/referencia/pcpe2023/out/
+test-results/
+playwright-report/

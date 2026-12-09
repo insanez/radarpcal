@@ -49,9 +49,9 @@ async function dadosSessao(c: Context<AppEnv>, s: { candidatoId: string; cargoId
 }
 
 publico.get("/sessao", async (c) => {
+  // Sem sessão responde 200 com null: visitar a página inicial não é um erro.
   const s = await lerSessao(c)
-  if (!s) throw naoAutorizado()
-  return c.json(await dadosSessao(c, s))
+  return c.json(s ? await dadosSessao(c, s) : null)
 })
 
 publico.post(

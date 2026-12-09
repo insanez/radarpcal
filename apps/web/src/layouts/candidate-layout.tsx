@@ -41,7 +41,7 @@ export function CandidateLayout() {
           <LogoMark className="size-7 md:hidden" />
           <SidebarTrigger className="hidden md:inline-flex" />
           <Separator orientation="vertical" className="mx-1 hidden h-5 md:block" />
-          <h1 className="min-w-0 truncate text-sm font-semibold md:text-base">{title}</h1>
+          <p className="min-w-0 truncate text-sm font-semibold md:text-base">{title}</p>
           <Badge variant="secondary" className="ml-1 shrink-0">
             {sessao.cargoNome}
           </Badge>

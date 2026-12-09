@@ -27,7 +27,7 @@ export function AdminLayout() {
         <header className="bg-background/90 supports-[backdrop-filter]:bg-background/75 sticky top-0 z-30 flex h-14 items-center gap-2 border-b px-3 backdrop-blur md:px-4">
           <SidebarTrigger />
           <Separator orientation="vertical" className="mx-1 h-5" />
-          <h1 className="min-w-0 truncate text-sm font-semibold md:text-base">{title}</h1>
+          <p className="min-w-0 truncate text-sm font-semibold md:text-base">{title}</p>
           <div className="ml-auto flex items-center gap-2">
             <Badge variant="outline" className="hidden gap-1 sm:inline-flex">
               <ShieldCheckIcon className="size-3" /> {eu.papel === "admin" ? "Administrador" : "Editor"}

@@ -15,7 +15,7 @@ export const sessaoQuery = queryOptions({
   queryKey: ["sessao"],
   queryFn: async ({ signal }) => {
     try {
-      return await api<Sessao>("/sessao", { signal })
+      return await api<Sessao | null>("/sessao", { signal })
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return null
       throw e

@@ -51,6 +51,7 @@ function Page() {
 
   return (
     <div className="space-y-4">
+      <h1 className="sr-only">Meu painel</h1>
       {/* Saudação */}
       <Card className="flex-row items-center gap-4 px-4 py-4 md:px-5">
         <div className="bg-primary/15 text-primary grid size-12 shrink-0 place-items-center rounded-full" aria-hidden="true">

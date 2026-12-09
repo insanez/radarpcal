@@ -23,9 +23,12 @@
     "referencia:preparar": "python3 scripts/referencia/preparar_pcpe.py",
     "referencia:seed": "tsx scripts/referencia/seed.ts",
     "db:seed:referencia": "pnpm referencia:seed && wrangler d1 execute DB --local --file scripts/referencia/pcpe2023/out/seed.sql",
-    "db:seed:demo": "pnpm demo:seed && wrangler d1 execute DB --local --file scripts/demo/out/seed.sql"
+    "db:seed:demo": "pnpm demo:seed && wrangler d1 execute DB --local --file scripts/demo/out/seed.sql",
+    "e2e": "pnpm build && bash tests/e2e/preparar.sh && playwright test",
+    "e2e:rapido": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "tsx": "^4.20.0",
     "typescript": "~5.9.0",
     "vitest": "^4.0.0",
