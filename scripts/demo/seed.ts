@@ -14,7 +14,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { DEMO_SEED, gerarDemo } from "../../packages/shared/src/demo"
 import { aplicarImportacao, validarRegistros, versoesDeReferencia, type EstadoCandidato } from "../../packages/shared/src/pipeline"
-import { montarPublicacao, stmtParaSql, type Stmt } from "../../apps/api/src/services/publicar"
+import { montarPublicacao, posicoesDasInstrucoes, stmtParaSql, type PosicoesVersao, type Stmt } from "../../apps/api/src/services/publicar"
 
 const demo = gerarDemo(DEMO_SEED, 1500)
 const concursoId = "conc_demo"
@@ -84,10 +84,10 @@ let versaoDados = 1
 for (const cargo of demo.cargos) {
   const idPorInscricao = new Map(demo.candidatos.filter((c) => c.cargo === cargo.slug).map((c) => [c.inscricao, c.id]))
   let estado: EstadoCandidato[] = []
-  let anteriores = new Map<string, number | null>()
+  let anteriores: PosicoesVersao = new Map()
   // Versões já geradas (para a variação por etapa) e as posições de cada uma.
   const versoesGeradas: { id: string; numero: number; etapaId: string | null }[] = []
-  const posicoesPorVersao = new Map<string, Map<string, number | null>>()
+  const posicoesPorVersao = new Map<string, PosicoesVersao>()
   let numero = 0
   for (const imp of demo.importacoes.filter((i) => i.cargo === cargo.slug)) {
     numero++
@@ -131,9 +131,7 @@ for (const cargo of demo.cargos) {
     out.push(stmtParaSql({ sql: "UPDATE importacoes SET previa = ? WHERE id = ?", params: [JSON.stringify(resumoPrevia(previa)), imp.id] }))
     estado = novoEstado
     // Posições desta versão viram as "anteriores" da próxima.
-    const snap = stmts.filter((s) => s.sql.includes("INSERT INTO snapshots_classificacao"))
-    anteriores = new Map()
-    for (const s of snap) for (const l of JSON.parse(s.params[1] as string) as { c: string; p: number | null }[]) anteriores.set(l.c, l.p)
+    anteriores = posicoesDasInstrucoes(stmts)
     versoesGeradas.push({ id: versaoId, numero, etapaId: etapa.id })
     posicoesPorVersao.set(versaoId, anteriores)
   }

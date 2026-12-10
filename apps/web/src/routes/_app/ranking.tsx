@@ -49,6 +49,16 @@ export const Route = createFileRoute("/_app/ranking")({
 })
 
 type Ordem = RankingParams["ordem"]
+type Lista = "geral" | NonNullable<RankingParams["cota"]>
+const LISTAS: { valor: Lista; rotulo: string; titulo: string }[] = [
+  { valor: "geral", rotulo: "Todos", titulo: "Ranking geral" },
+  { valor: "negros", rotulo: "PPP", titulo: "Ranking PPP" },
+  { valor: "pcd", rotulo: "PcD", titulo: "Ranking PcD" },
+]
+const DESCRICAO_COTA: Record<NonNullable<RankingParams["cota"]>, string> = {
+  negros: "Só os candidatos que concorrem às vagas reservadas a pessoas pretas e pardas (PPIQ no edital, que inclui indígenas e quilombolas).",
+  pcd: "Só os candidatos que concorrem às vagas reservadas a pessoas com deficiência.",
+}
 const TITULO_ETAPA = "Posições ganhas ou perdidas desde o resultado da etapa anterior"
 const TITULO_INICIO = "Posições ganhas ou perdidas desde o resultado da primeira etapa"
 const TITULO_REDACAO = "Posições ganhas ou perdidas com a redação, comparando com a classificação só pela nota da objetiva"
@@ -60,10 +70,29 @@ const ZONA_BORDA: Record<string, string> = {
   fora: "",
 }
 
+function SelosCota({ modalidades }: { modalidades: string[] }) {
+  return (
+    <>
+      {modalidades.includes("pcd") && (
+        <Badge variant="outline" className="h-4 shrink-0 px-1 text-[10px]">
+          PcD
+        </Badge>
+      )}
+      {modalidades.includes("negros") && (
+        <Badge variant="outline" className="h-4 shrink-0 px-1 text-[10px]">
+          PPP
+        </Badge>
+      )}
+    </>
+  )
+}
+
 function Page() {
   const { data: sessao } = useSuspenseQuery(sessaoQuery)
   const isMobile = useIsMobile()
   const [cargo, setCargo] = useState<CargoSlug>(sessao?.cargo ?? "agente")
+  const [lista, setLista] = useState<Lista>("geral")
+  const cota = lista === "geral" ? undefined : lista
   const [busca, setBusca] = useState("")
   const buscaDebounced = useDebouncedValue(busca.trim(), 350)
   const [situacoes, setSituacoes] = useState<Situacao[]>([])
@@ -87,6 +116,7 @@ function Page() {
     notaMax: notaMax || undefined,
     ordem,
     direcao,
+    cota,
   }
   const { data, error, isPending, isFetching, refetch } = useQuery(rankingQuery(params))
 
@@ -96,7 +126,7 @@ function Page() {
   useEffect(() => {
     setPagina(paginaPendente.current ?? 1)
     paginaPendente.current = null
-  }, [cargo, buscaDebounced, situacoes, notaMin, notaMax, porPagina, ordem, direcao])
+  }, [cargo, lista, buscaDebounced, situacoes, notaMin, notaMax, porPagina, ordem, direcao])
 
   useEffect(() => {
     if (destacar && data && minhaLinhaRef.current) {
@@ -113,10 +143,17 @@ function Page() {
     setNotaMin("")
     setNotaMax("")
     setSorting([{ id: "posicao", desc: false }])
-    const r = await api<{ pagina: number | null; linha: number | null }>("/ranking/minha-posicao", {
-      query: { porPagina: String(porPagina), ordem: "posicao" },
-    })
-    if (r.pagina) {
+    const buscar = (c?: string) =>
+      api<{ pagina: number | null; linha: number | null } | null>("/ranking/minha-posicao", {
+        query: { porPagina: String(porPagina), ordem: "posicao", cota: c },
+      })
+    // Na lista de uma cota da qual o candidato não faz parte, volta para o ranking geral.
+    let r = await buscar(cota)
+    if (!r?.pagina && cota) {
+      setLista("geral")
+      r = await buscar()
+    }
+    if (r?.pagina) {
       paginaPendente.current = r.pagina
       setPagina(r.pagina)
       setDestacar(true)
@@ -135,6 +172,12 @@ function Page() {
           </span>
         ),
       }),
+      col.accessor("posicaoGeral", {
+        id: "geral",
+        header: () => <span title="Posição na classificação geral (todos os candidatos)">Geral</span>,
+        enableSorting: false,
+        cell: ({ getValue }) => <span className="text-muted-foreground tabular">{getValue() ? `${formatInt(getValue())}º` : "—"}</span>,
+      }),
       col.accessor("posicaoOficial", {
         header: () => <span title="Classificação publicada pelo Cebraspe">Oficial</span>,
         enableSorting: false,
@@ -151,16 +194,7 @@ function Page() {
         cell: ({ row }) => (
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate">{row.original.nome}</span>
-            {row.original.modalidades.includes("pcd") && (
-              <Badge variant="outline" className="h-4 px-1 text-[10px]">
-                PcD
-              </Badge>
-            )}
-            {row.original.modalidades.includes("negros") && (
-              <Badge variant="outline" className="h-4 px-1 text-[10px]">
-                PPP
-              </Badge>
-            )}
+            <SelosCota modalidades={row.original.modalidades} />
           </span>
         ),
       }),
@@ -211,23 +245,29 @@ function Page() {
     getCoreRowModel: getCoreRowModel(),
     manualSorting: true,
     manualPagination: true,
-    state: { sorting, columnVisibility: { evolucao: !temEtapa, etapa: temEtapa, inicio: temInicio, redacao: temRedacao } },
+    state: {
+      sorting,
+      // No ranking por cota, "Pos." é a posição na cota e "Geral" mostra a posição na lista geral.
+      // O Cebraspe só publica numeração própria para a lista de PcD.
+      columnVisibility: { geral: !!cota, posicaoOficial: cota !== "negros", evolucao: !temEtapa, etapa: temEtapa, inicio: temInicio, redacao: temRedacao },
+    },
     onSortingChange: setSorting,
     enableSortingRemoval: false,
   })
 
   const totalPaginas = data ? Math.max(1, Math.ceil(data.total / data.porPagina)) : 1
   const filtrosAtivos = situacoes.length + (notaMin ? 1 : 0) + (notaMax ? 1 : 0)
-  const vagas = data?.regras ? data.regras.vagas.ampla + data.regras.vagas.negros + data.regras.vagas.pcd : null
+  const vagas = data?.regras ? (cota ? data.regras.vagas[cota] : data.regras.vagas.ampla + data.regras.vagas.negros + data.regras.vagas.pcd) : null
+  const naCota = cota ? (cota === "negros" ? "na cota PPP" : "na cota PcD") : ""
 
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Ranking geral"
+        title={LISTAS.find((l) => l.valor === lista)!.titulo}
         description={
           <>
-            Classificação recalculada pela plataforma a partir das publicações oficiais.
-            {vagas ? ` ${formatInt(vagas)} vagas imediatas no edital.` : ""}
+            {cota ? DESCRICAO_COTA[cota] : "Classificação recalculada pela plataforma a partir das publicações oficiais."}
+            {vagas ? ` ${formatInt(vagas)} vagas imediatas${cota ? " reservadas" : ""} no edital.` : ""}
           </>
         }
         actions={
@@ -239,12 +279,23 @@ function Page() {
         }
       />
 
-      <Tabs value={cargo} onValueChange={(v) => setCargo(v as CargoSlug)}>
-        <TabsList className="grid w-full grid-cols-2 sm:w-[360px]">
-          <TabsTrigger value="agente">{CARGO_LABEL.agente}</TabsTrigger>
-          <TabsTrigger value="escrivao">{CARGO_LABEL.escrivao}</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs value={cargo} onValueChange={(v) => setCargo(v as CargoSlug)}>
+          <TabsList className="grid w-full grid-cols-2 sm:w-[360px]">
+            <TabsTrigger value="agente">{CARGO_LABEL.agente}</TabsTrigger>
+            <TabsTrigger value="escrivao">{CARGO_LABEL.escrivao}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Tabs value={lista} onValueChange={(v) => setLista(v as Lista)}>
+          <TabsList className="grid w-full grid-cols-3 sm:w-[270px]" aria-label="Lista de concorrência">
+            {LISTAS.map((l) => (
+              <TabsTrigger key={l.valor} value={l.valor}>
+                {l.rotulo}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
@@ -345,7 +396,13 @@ function Page() {
         <EmptyState
           icon={ListOrderedIcon}
           title={data.versao ? "Nenhum candidato encontrado" : "Aguardando publicação"}
-          description={data.versao ? "Ajuste a pesquisa ou os filtros." : "O ranking aparece após a primeira lista oficial importada."}
+          description={
+            !data.versao
+              ? "O ranking aparece após a primeira lista oficial importada."
+              : cota && !busca && filtrosAtivos === 0
+                ? "Nenhum candidato desta cota nas listas importadas até agora."
+                : "Ajuste a pesquisa ou os filtros."
+          }
         />
       ) : isMobile ? (
         <ul className={cn("space-y-2 transition-opacity", isFetching && "opacity-60")} aria-busy={isFetching}>
@@ -362,12 +419,16 @@ function Page() {
                 </span>
                 {l.propria ? <Badge className="bg-primary">Você</Badge> : <StatusBadge situacao={l.situacao} />}
               </div>
-              <p className="truncate text-sm font-medium">{l.nome}</p>
+              <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+                <span className="truncate">{l.nome}</span>
+                <SelosCota modalidades={l.modalidades} />
+              </p>
               <div className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 text-xs tabular">
                 <span className="font-mono">{l.inscricao}</span>
                 <span>Obj. {formatScore(l.notaObjetiva)}</span>
                 <span>Disc. {formatScore(l.notaDiscursiva)}</span>
                 <span className="text-foreground font-semibold">Total {formatScore(l.notaTotal)}</span>
+                {cota && l.posicaoGeral && <span>Geral {formatInt(l.posicaoGeral)}º</span>}
                 {l.posicaoOficial && <span>Oficial {formatInt(l.posicaoOficial)}º</span>}
                 {temEtapa ? (
                   <span className="inline-flex items-center gap-1" title={TITULO_ETAPA}>
@@ -498,10 +559,11 @@ function Page() {
             <span className="bg-info inline-block h-3 w-1 rounded" /> Zona estimada de cadastro de reserva
           </span>
         )}
-        <span>"Oficial" = posição publicada pelo Cebraspe.</span>
-        {temEtapa && <span>"Etapa" = posições ganhas (↑) ou perdidas (↓) desde o resultado da etapa anterior.</span>}
-        {temInicio && <span>"Início" = posições ganhas ou perdidas desde o resultado da primeira etapa.</span>}
-        {temRedacao && <span>"Redação" = posições ganhas (↑) ou perdidas (↓) com a redação, em relação à classificação só pela objetiva.</span>}
+        {cota && <span>"Pos." = posição {naCota}; "Geral" = posição na classificação geral.</span>}
+        {cota !== "negros" && <span>"Oficial" = posição publicada pelo Cebraspe{cota === "pcd" ? " na lista de PcD" : ""}.</span>}
+        {temEtapa && <span>"Etapa" = posições ganhas (↑) ou perdidas (↓) {naCota ? `${naCota} ` : ""}desde o resultado da etapa anterior.</span>}
+        {temInicio && <span>"Início" = posições ganhas ou perdidas {naCota ? `${naCota} ` : ""}desde o resultado da primeira etapa.</span>}
+        {temRedacao && <span>"Redação" = posições ganhas (↑) ou perdidas (↓) {naCota ? `${naCota} ` : ""}com a redação, em relação à classificação só pela objetiva.</span>}
         {data?.versao && <LastUpdated at={data.versao.publicadaEm} label={`Versão ${data.versao.numero} · ${data.versao.descricao} ·`} />}
       </div>
     </div>

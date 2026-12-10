@@ -52,6 +52,8 @@ def registros_da_lista(lista: Lista, contagem_pcd: int, notas_minimas: dict[str,
     for r in lista.registros:
         out: dict = {"inscricao": r["inscricao"], "nome": r["nome"]}
         mods = ["ampla"]
+        if lista.sublista.get("negros"):
+            mods.append("negros")
         if lista.sublista.get("pcd"):
             mods.append("pcd")
         out["modalidades"] = ";".join(mods)
@@ -77,6 +79,10 @@ def registros_da_lista(lista: Lista, contagem_pcd: int, notas_minimas: dict[str,
             # Em listas "sub judice com deficiência" o Cebraspe usa uma ou outra: decide pelo tamanho da lista PcD.
             if p and (not s or (pos and int(pos) <= contagem_pcd)):
                 out["classificacaoOficialPcd"] = pos
+            elif lista.sublista.get("negros") and not s:
+                # A lista da cota racial tem numeração própria, que não é a classificação geral.
+                # A posição na cota é recalculada pela plataforma (posicao_negros).
+                pass
             else:
                 out["classificacaoOficial"] = pos
             out["situacao"] = "ativo"

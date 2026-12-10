@@ -52,6 +52,31 @@ test.describe("com sessão de Agente", () => {
     await expect(page.getByText(AGENTE, { exact: true })).toHaveCount(0)
     expect(erros).toEqual([])
   })
+
+  test("ranking só da cota PPP ou PcD, com posição dentro da cota @celular", async ({ page, isMobile }) => {
+    const erros = vigiarErros(page)
+    await page.goto("/ranking")
+    await expect(page.getByRole("heading", { name: "Ranking geral", level: 1 })).toBeVisible()
+    for (const [aba, titulo, selo] of [
+      ["PPP", "Ranking PPP", "PPP"],
+      ["PcD", "Ranking PcD", "PcD"],
+    ] as const) {
+      await page.getByRole("tab", { name: aba, exact: true }).click()
+      await expect(page.getByRole("heading", { name: titulo, level: 1 })).toBeVisible()
+      // A lista começa em 1º e todos os candidatos são da cota.
+      const linhas = isMobile ? page.locator("main ul[aria-busy] > li") : page.locator("tbody tr")
+      await expect(linhas.first()).toContainText("1º")
+      const n = await linhas.count()
+      expect(n).toBeGreaterThan(5)
+      for (let i = 0; i < n; i++) await expect(linhas.nth(i)).toContainText(selo)
+      // A posição na classificação geral continua visível.
+      if (isMobile) await expect(linhas.first()).toContainText("Geral")
+      else await expect(page.getByRole("columnheader", { name: "Geral" })).toBeVisible()
+    }
+    await page.getByRole("tab", { name: "Todos", exact: true }).click()
+    await expect(page.getByRole("heading", { name: "Ranking geral", level: 1 })).toBeVisible()
+    expect(erros).toEqual([])
+  })
 })
 
 test("sair encerra a sessão", async ({ page }) => {

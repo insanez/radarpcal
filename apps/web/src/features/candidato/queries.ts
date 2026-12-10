@@ -30,6 +30,8 @@ export interface RankingParams {
   posMax?: number
   ordem: "posicao" | "nota" | "evolucao" | "objetiva" | "discursiva" | "redacao" | "etapa" | "inicio"
   direcao?: "asc" | "desc"
+  /** Só os candidatos da cota, com posições dentro dela. */
+  cota?: "negros" | "pcd"
 }
 
 export const rankingQuery = (p: RankingParams) =>

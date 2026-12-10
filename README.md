@@ -33,6 +33,7 @@ Plataforma independente para acompanhar a classificação em concursos policiais
   - Notas são armazenadas como inteiros em centésimos, para evitar erro de arredondamento.
   - Quando a lista importada traz a nota da discursiva (redação), cada classificado ganha também a posição que teria **só pela objetiva**, no mesmo grupo de classificados. O ranking mostra a diferença na coluna **Redação** (↑ posições ganhas, ↓ perdidas). Notas objetivas iguais dividem a mesma posição.
   - A cada lista importada, o ranking também mostra quantas posições cada candidato ganhou ou perdeu **desde a etapa anterior** (coluna **Etapa**, comparada com a última lista da etapa anterior, então provisório → definitivo da mesma etapa não zera o ganho) e **desde a primeira etapa** (coluna **Início**). Versões desfeitas por uma restauração não entram na comparação.
+  - O ranking pode ser filtrado por lista: **Todos**, **PPP** (cota racial; PPIQ no edital da PCAL 2026) ou **PcD**. Na lista de uma cota, a posição é a posição dentro da cota, a coluna **Geral** mostra a posição na classificação geral e as colunas **Var.**, **Etapa**, **Início** e **Redação** comparam posições dentro da própria cota. A marcação de cota vem das sublistas dos editais do Cebraspe (PcD e cota racial) ou da coluna `modalidades` no CSV (`ampla;negros`, `ampla;pcd`, aceitando também `ppp` e `ppiq`).
 
 ### Arquitetura
 

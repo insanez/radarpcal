@@ -81,7 +81,13 @@ describe("posições ganhas/perdidas com a redação", () => {
       novoEstado: estado,
       previa: null,
       posicoesAnteriores: new Map(),
-      posicoesReferencia: { etapaAnterior: new Map([["a", 1], ["b", 2]]), primeiraEtapa: new Map([["a", 3]]) },
+      posicoesReferencia: {
+        etapaAnterior: new Map([
+          ["a", { geral: 1, negros: null, pcd: null }],
+          ["b", { geral: 2, negros: null, pcd: null }],
+        ]),
+        primeiraEtapa: new Map([["a", { geral: 3, negros: null, pcd: null }]]),
+      },
       versaoDadosNova: 2,
     })
     const snap = stmts.find((s) => s.sql.includes("INSERT INTO snapshots_classificacao"))!
@@ -91,5 +97,59 @@ describe("posições ganhas/perdidas com a redação", () => {
       ["a", 2, 1, 1, 3],
       ["b", 1, 2, 2, null],
     ])
+  })
+  it("grava posição e variações dentro de cada cota", () => {
+    const e = (id: string, obj: number, disc: number, modalidades: EstadoCandidato["modalidades"]): EstadoCandidato => ({
+      id,
+      inscricao: id,
+      nome: id.toUpperCase(),
+      modalidades,
+      situacao: "ativo",
+      notaObjetiva: obj,
+      notaDiscursiva: disc,
+      classificacaoOficial: null,
+      classificacaoOficialPcd: null,
+      subJudice: false,
+    })
+    // Geral (objetiva + redação): a 1º (9000), n1 2º (8800), n2 3º (8500), p1 4º (8000).
+    // Só objetiva entre os PPP: n1 (7800) 2º e n2 (8000) 1º → n1 ganhou 1 posição com a redação.
+    const estado = [
+      e("a", 8500, 500, ["ampla"]),
+      e("n1", 7800, 1000, ["ampla", "negros"]),
+      e("n2", 8000, 500, ["ampla", "negros"]),
+      e("p1", 7000, 1000, ["ampla", "pcd"]),
+    ]
+    const ref = (geral: number, negros: number | null, pcd: number | null) => ({ geral, negros, pcd })
+    const { stmts } = montarPublicacao({
+      concursoId: "co",
+      cargoId: "ca",
+      versaoId: "v3",
+      numero: 3,
+      descricao: "Resultado da discursiva",
+      publicadaEm: "2026-12-10T00:00:00Z",
+      criadoPor: "teste",
+      importacaoId: null,
+      publicacao: null,
+      etapa: null,
+      tipoResultado: "definitivo",
+      regras: regras(),
+      estadoAnterior: estado,
+      novoEstado: estado,
+      previa: null,
+      posicoesAnteriores: new Map([["n1", ref(3, 2, null)], ["n2", ref(2, 1, null)], ["p1", ref(4, null, 1)], ["a", ref(1, 1, 1)]]),
+      posicoesReferencia: { etapaAnterior: new Map([["n1", ref(5, 3, null)]]), primeiraEtapa: new Map([["p1", ref(9, null, 2)]]) },
+      versaoDadosNova: 3,
+    })
+    type L = Record<string, number | null> & { c: string }
+    const linhas = stmts
+      .filter((s) => s.sql.includes("INSERT INTO snapshots_classificacao"))
+      .flatMap((s) => JSON.parse(s.params[1] as string) as L[])
+    const por = Object.fromEntries(linhas.map((l) => [l.c, l]))
+    // Posição na cota e variações na cota.
+    expect([por.n1!.pn, por.n1!.pan, por.n1!.pobjn, por.n1!.pean]).toEqual([1, 2, 2, 3])
+    expect([por.n2!.pn, por.n2!.pan, por.n2!.pobjn]).toEqual([2, 1, 1])
+    expect([por.p1!.pp, por.p1!.pap, por.p1!.pobjp, por.p1!.ppep]).toEqual([1, 1, 1, 2])
+    // Quem não está na cota não recebe variações dela (mesmo que a referência traga valor).
+    expect([por.a!.pn, por.a!.pan, por.a!.pap, por.a!.pobjn]).toEqual([null, null, null, null])
   })
 })

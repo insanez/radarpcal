@@ -50,7 +50,10 @@ export interface Painel {
 }
 
 export interface LinhaRanking {
+  /** Posição na lista exibida (geral ou, no ranking por cota, dentro da cota). */
   posicao: number | null
+  /** Posição na classificação geral. */
+  posicaoGeral: number | null
   posicaoAnterior: number | null
   posicaoOficial: number | null
   evolucao: number | null
