@@ -63,6 +63,11 @@ export interface EntradaPublicacao {
   previa: PreviaImportacao | null
   /** Posições da versão ativa anterior, para calcular a evolução. */
   posicoesAnteriores: Map<string, number | null>
+  /**
+   * Posições nas listas de referência por etapa (ver `versoesDeReferencia`): última lista da
+   * etapa anterior e da primeira etapa. null/ausente = sem referência (variação não exibida).
+   */
+  posicoesReferencia?: { etapaAnterior: Map<string, number | null> | null; primeiraEtapa: Map<string, number | null> | null }
   versaoDadosNova: number
 }
 
@@ -192,6 +197,8 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
       p: k.posicao,
       pa: anterior,
       pobj: posicoesObjetiva.get(k.id) ?? null,
+      pea: e.posicoesReferencia?.etapaAnterior?.get(k.id) ?? null,
+      ppe: e.posicoesReferencia?.primeiraEtapa?.get(k.id) ?? null,
       po: c.classificacaoOficial,
       pop: c.classificacaoOficialPcd,
       pn: k.posicaoModalidade.negros ?? null,
@@ -209,8 +216,8 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
   })
   for (const lote of chunks(linhas)) {
     stmts.push({
-      sql: `INSERT INTO snapshots_classificacao (versao_id, candidato_id, posicao, posicao_anterior, posicao_objetiva, posicao_oficial, posicao_oficial_pcd, posicao_negros, posicao_pcd, nota_objetiva, nota_discursiva, nota_total, situacao, zona, zona_modalidade, empate_pendente, distancia_imediatas, distancia_reserva)
-            SELECT ?, value->>'c', value->>'p', value->>'pa', value->>'pobj', value->>'po', value->>'pop', value->>'pn', value->>'pp', value->>'o', value->>'d', value->>'t', value->>'s', value->>'z', value->>'zm', value->>'e', value->>'di', value->>'dr'
+      sql: `INSERT INTO snapshots_classificacao (versao_id, candidato_id, posicao, posicao_anterior, posicao_objetiva, posicao_etapa_anterior, posicao_primeira_etapa, posicao_oficial, posicao_oficial_pcd, posicao_negros, posicao_pcd, nota_objetiva, nota_discursiva, nota_total, situacao, zona, zona_modalidade, empate_pendente, distancia_imediatas, distancia_reserva)
+            SELECT ?, value->>'c', value->>'p', value->>'pa', value->>'pobj', value->>'pea', value->>'ppe', value->>'po', value->>'pop', value->>'pn', value->>'pp', value->>'o', value->>'d', value->>'t', value->>'s', value->>'z', value->>'zm', value->>'e', value->>'di', value->>'dr'
               FROM json_each(?)`,
       params: [e.versaoId, JSON.stringify(lote)],
     })

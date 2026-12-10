@@ -18,7 +18,7 @@ export interface FiltrosRanking {
   notaMax?: number
   posMin?: number
   posMax?: number
-  ordem: "posicao" | "nota" | "evolucao" | "objetiva" | "discursiva" | "redacao"
+  ordem: "posicao" | "nota" | "evolucao" | "objetiva" | "discursiva" | "redacao" | "etapa" | "inicio"
   direcao: "asc" | "desc"
 }
 
@@ -31,6 +31,14 @@ const ORDENS: Record<FiltrosRanking["ordem"], { asc: string; desc: string }> = {
   },
   objetiva: { desc: "s.nota_objetiva IS NULL, s.nota_objetiva DESC, s.posicao", asc: "s.nota_objetiva IS NULL, s.nota_objetiva ASC, s.posicao" },
   discursiva: { desc: "s.nota_discursiva IS NULL, s.nota_discursiva DESC, s.posicao", asc: "s.nota_discursiva IS NULL, s.nota_discursiva ASC, s.posicao" },
+  etapa: {
+    desc: "(s.posicao_etapa_anterior - s.posicao) IS NULL, (s.posicao_etapa_anterior - s.posicao) DESC, s.posicao",
+    asc: "(s.posicao_etapa_anterior - s.posicao) IS NULL, (s.posicao_etapa_anterior - s.posicao) ASC, s.posicao",
+  },
+  inicio: {
+    desc: "(s.posicao_primeira_etapa - s.posicao) IS NULL, (s.posicao_primeira_etapa - s.posicao) DESC, s.posicao",
+    asc: "(s.posicao_primeira_etapa - s.posicao) IS NULL, (s.posicao_primeira_etapa - s.posicao) ASC, s.posicao",
+  },
   redacao: {
     desc: "(s.posicao_objetiva - s.posicao) IS NULL, (s.posicao_objetiva - s.posicao) DESC, s.posicao",
     asc: "(s.posicao_objetiva - s.posicao) IS NULL, (s.posicao_objetiva - s.posicao) ASC, s.posicao",
@@ -67,6 +75,10 @@ export interface LinhaRanking {
   posicaoObjetiva: number | null
   /** Posições ganhas (+) ou perdidas (−) com a discursiva: posicaoObjetiva − posicao. */
   ganhoRedacao: number | null
+  /** Posições ganhas (+) ou perdidas (−) desde a última lista da etapa anterior. */
+  variacaoEtapa: number | null
+  /** Posições ganhas (+) ou perdidas (−) desde a última lista da primeira etapa. */
+  variacaoInicio: number | null
   nome: string
   inscricao: string // sempre mascarada
   notaObjetiva: number | null
@@ -91,13 +103,13 @@ export async function ranking(env: Env, concursoId: string, f: FiltrosRanking, c
   const ctx = await contexto(env, concursoId)
   const cargo = cargoPorSlug(ctx, f.cargo)
   const versao = cargo.versaoAtiva
-  if (!versao) return { linhas: [], total: 0, pagina: 1, porPagina: f.porPagina, versao: null, cortes: null, comparaRedacao: false }
+  if (!versao) return { linhas: [], total: 0, pagina: 1, porPagina: f.porPagina, versao: null, cortes: null, comparaRedacao: false, comparaEtapa: false, comparaInicio: false }
 
   // Cache compartilhado por versão + filtros. Só é consultado DEPOIS da validação da sessão
   // (middleware), e a marcação da linha própria é feita após a leitura do cache.
   const chave = new Request(`https://cache.radar.internal/ranking/${ctx.versaoDados}/${versao.id}?${new URLSearchParams(serializar(f))}`)
   const cache = typeof caches !== "undefined" ? caches.default : null
-  let corpo: { linhas: LinhaComId[]; total: number; comparaRedacao: boolean } | null = null
+  let corpo: { linhas: LinhaComId[]; total: number; comparaRedacao: boolean; comparaEtapa: boolean; comparaInicio: boolean } | null = null
   const hit = await cache?.match(chave)
   if (hit) corpo = await hit.json()
 
@@ -107,10 +119,12 @@ export async function ranking(env: Env, concursoId: string, f: FiltrosRanking, c
     const [total, redacao, linhas] = await env.DB.batch([
       env.DB.prepare(`SELECT count(*) AS n FROM snapshots_classificacao s JOIN candidatos c ON c.id = s.candidato_id WHERE ${w.sql}`).bind(...w.params),
       env.DB.prepare(
-        "SELECT EXISTS (SELECT 1 FROM snapshots_classificacao WHERE versao_id = ? AND posicao_objetiva IS NOT NULL) AS r",
+        `SELECT EXISTS (SELECT 1 FROM snapshots_classificacao WHERE versao_id = ?1 AND posicao_objetiva IS NOT NULL) AS r,
+                EXISTS (SELECT 1 FROM snapshots_classificacao WHERE versao_id = ?1 AND posicao_etapa_anterior IS NOT NULL) AS e,
+                EXISTS (SELECT 1 FROM snapshots_classificacao WHERE versao_id = ?1 AND posicao_primeira_etapa IS NOT NULL) AS i`,
       ).bind(versao.id),
       env.DB.prepare(
-        `SELECT s.candidato_id, s.posicao, s.posicao_anterior, s.posicao_objetiva, s.posicao_oficial, s.nota_objetiva, s.nota_discursiva, s.nota_total, s.situacao, s.zona,
+        `SELECT s.candidato_id, s.posicao, s.posicao_anterior, s.posicao_objetiva, s.posicao_etapa_anterior, s.posicao_primeira_etapa, s.posicao_oficial, s.nota_objetiva, s.nota_discursiva, s.nota_total, s.situacao, s.zona,
                 s.zona_modalidade, s.empate_pendente, c.nome, c.inscricao, c.modalidades, c.anonimizado
            FROM snapshots_classificacao s JOIN candidatos c ON c.id = s.candidato_id
           WHERE ${w.sql} ORDER BY ${ORDENS[f.ordem][f.direcao]} LIMIT ? OFFSET ?`,
@@ -119,6 +133,8 @@ export async function ranking(env: Env, concursoId: string, f: FiltrosRanking, c
     corpo = {
       total: (total!.results[0] as { n: number }).n,
       comparaRedacao: (redacao!.results[0] as { r: number }).r === 1,
+      comparaEtapa: (redacao!.results[0] as { e: number }).e === 1,
+      comparaInicio: (redacao!.results[0] as { i: number }).i === 1,
       linhas: (linhas!.results as Record<string, unknown>[]).map((r) => ({
         _id: r.candidato_id as string,
         posicao: r.posicao as number | null,
@@ -127,6 +143,8 @@ export async function ranking(env: Env, concursoId: string, f: FiltrosRanking, c
         evolucao: r.posicao !== null && r.posicao_anterior !== null ? (r.posicao_anterior as number) - (r.posicao as number) : null,
         posicaoObjetiva: r.posicao_objetiva as number | null,
         ganhoRedacao: r.posicao !== null && r.posicao_objetiva !== null ? (r.posicao_objetiva as number) - (r.posicao as number) : null,
+        variacaoEtapa: r.posicao !== null && r.posicao_etapa_anterior !== null ? (r.posicao_etapa_anterior as number) - (r.posicao as number) : null,
+        variacaoInicio: r.posicao !== null && r.posicao_primeira_etapa !== null ? (r.posicao_primeira_etapa as number) - (r.posicao as number) : null,
         nome: nomeExibido(ctx, r.nome as string, r.inscricao as string, r.anonimizado === 1),
         inscricao: mascararInscricao(r.inscricao as string),
         notaObjetiva: r.nota_objetiva as number | null,
@@ -149,6 +167,8 @@ export async function ranking(env: Env, concursoId: string, f: FiltrosRanking, c
     linhas: corpo.linhas.map(({ _id, ...l }) => ({ ...l, propria: candidatoId !== null && _id === candidatoId })),
     total: corpo.total,
     comparaRedacao: corpo.comparaRedacao ?? false,
+    comparaEtapa: corpo.comparaEtapa ?? false,
+    comparaInicio: corpo.comparaInicio ?? false,
     pagina: f.pagina,
     porPagina: f.porPagina,
     versao: { numero: versao.numero, descricao: versao.descricao, publicadaEm: versao.publicadaEm },

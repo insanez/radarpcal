@@ -223,6 +223,10 @@ export const snapshotsClassificacao = sqliteTable(
     posicaoAnterior: integer("posicao_anterior"),
     /** Posição considerando só a prova objetiva (mesmo grupo de classificados); null sem discursiva. */
     posicaoObjetiva: integer("posicao_objetiva"),
+    /** Posição na última lista da etapa anterior (ver versoesDeReferencia). */
+    posicaoEtapaAnterior: integer("posicao_etapa_anterior"),
+    /** Posição na última lista da primeira etapa do concurso. */
+    posicaoPrimeiraEtapa: integer("posicao_primeira_etapa"),
     posicaoOficial: integer("posicao_oficial"),
     posicaoOficialPcd: integer("posicao_oficial_pcd"),
     posicaoNegros: integer("posicao_negros"),

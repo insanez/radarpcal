@@ -81,14 +81,15 @@ describe("posições ganhas/perdidas com a redação", () => {
       novoEstado: estado,
       previa: null,
       posicoesAnteriores: new Map(),
+      posicoesReferencia: { etapaAnterior: new Map([["a", 1], ["b", 2]]), primeiraEtapa: new Map([["a", 3]]) },
       versaoDadosNova: 2,
     })
     const snap = stmts.find((s) => s.sql.includes("INSERT INTO snapshots_classificacao"))!
     expect(snap.sql).toContain("posicao_objetiva")
-    const linhas = JSON.parse(snap.params[1] as string) as { c: string; p: number; pobj: number }[]
-    expect(linhas.map((l) => [l.c, l.p, l.pobj])).toEqual([
-      ["a", 2, 1],
-      ["b", 1, 2],
+    const linhas = JSON.parse(snap.params[1] as string) as { c: string; p: number; pobj: number; pea: number | null; ppe: number | null }[]
+    expect(linhas.map((l) => [l.c, l.p, l.pobj, l.pea, l.ppe])).toEqual([
+      ["a", 2, 1, 1, 3],
+      ["b", 1, 2, 2, null],
     ])
   })
 })

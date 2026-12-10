@@ -1,6 +1,7 @@
 import {
   aplicarImportacao,
   validarRegistros,
+  versoesDeReferencia,
   type AcaoNaoLocalizados,
   type EstadoCandidato,
   type Modalidade,
@@ -41,6 +42,22 @@ export async function posicoesDaVersao(env: Env, versaoId: string | null): Promi
   if (!versaoId) return new Map()
   const r = await env.DB.prepare("SELECT candidato_id, posicao FROM snapshots_classificacao WHERE versao_id = ?").bind(versaoId).all<{ candidato_id: string; posicao: number | null }>()
   return new Map(r.results.map((x) => [x.candidato_id, x.posicao]))
+}
+
+/** Posições nas listas de referência (etapa anterior e primeira etapa) para uma nova versão. */
+/** `antesDe`: só versões com número menor (na restauração, o número da versão restaurada). */
+export async function posicoesDeReferencia(env: Env, cargoId: string, etapaId: string | null, antesDe: number) {
+  const r = await env.DB.prepare("SELECT id, numero, etapa_id, restaurada_de FROM versoes_ranking WHERE cargo_id = ? AND numero < ?")
+    .bind(cargoId, antesDe)
+    .all<{ id: string; numero: number; etapa_id: string | null; restaurada_de: string | null }>()
+  const ref = versoesDeReferencia(
+    r.results.map((v) => ({ id: v.id, numero: v.numero, etapaId: v.etapa_id, restauradaDe: v.restaurada_de })),
+    etapaId,
+  )
+  return {
+    etapaAnterior: ref.etapaAnterior ? await posicoesDaVersao(env, ref.etapaAnterior) : null,
+    primeiraEtapa: ref.primeiraEtapa ? await posicoesDaVersao(env, ref.primeiraEtapa) : null,
+  }
 }
 
 async function proximoNumero(env: Env, cargoId: string) {
@@ -236,6 +253,7 @@ export async function publicarImportacao(env: Env, ctx: Contexto, cargo: CargoCt
     novoEstado,
     previa,
     posicoesAnteriores: posicoes,
+    posicoesReferencia: await posicoesDeReferencia(env, cargo.id, etapa?.id ?? null, numero),
     versaoDadosNova: (await versaoDados(env.DB)) + 1,
   })
   previa.classificacoesAlteradas = classificacoesAlteradas
@@ -301,6 +319,7 @@ export async function restaurarVersao(env: Env, ctx: Contexto, cargo: CargoCtx, 
     novoEstado,
     previa: null,
     posicoesAnteriores: await posicoesDaVersao(env, cargo.versaoAtiva?.id ?? null),
+    posicoesReferencia: await posicoesDeReferencia(env, cargo.id, etapa?.id ?? null, alvo.numero),
     versaoDadosNova: (await versaoDados(env.DB)) + 1,
   })
   stmts.push({ sql: "UPDATE versoes_ranking SET restaurada_de = ? WHERE id = ?", params: [alvo.id, novaId] })
@@ -341,6 +360,7 @@ export async function recalcularComRegras(env: Env, ctx: Contexto, cargo: CargoC
     novoEstado: estado,
     previa: null,
     posicoesAnteriores: await posicoesDaVersao(env, cargo.versaoAtiva.id),
+    posicoesReferencia: await posicoesDeReferencia(env, cargo.id, etapa?.id ?? null, numero),
     versaoDadosNova: (await versaoDados(env.DB)) + 1,
   })
   await executar(env, [...stmtsRegras, ...stmts], [auditoria(env, admin, "regras_alteradas", "cargos", cargo.id, cargo.regras, { regras, versaoId }, justificativa)])

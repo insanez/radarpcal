@@ -18,6 +18,7 @@ import type { CargoSlug, RegrasClassificacao, TipoEtapa, TipoResultado } from ".
 import {
   aplicarImportacao,
   validarRegistros,
+  versoesDeReferencia,
   type AcaoNaoLocalizados,
   type EstadoCandidato,
   type LimitesNotas,
@@ -139,6 +140,9 @@ const exemplos: string[] = []
 for (const cargo of m.cargos) {
   let estado: EstadoCandidato[] = []
   let anteriores = new Map<string, number | null>()
+  // Versões já geradas (para a variação por etapa) e as posições de cada uma.
+  const versoesGeradas: { id: string; numero: number; etapaId: string | null }[] = []
+  const posicoesPorVersao = new Map<string, Map<string, number | null>>()
   let numero = 0
   m.passos.forEach((passo, idx) => {
     if (!passo.cargos.includes(cargo.slug)) return
@@ -180,6 +184,13 @@ for (const cargo of m.cargos) {
       novoEstado,
       previa,
       posicoesAnteriores: anteriores,
+      posicoesReferencia: (() => {
+        const ref = versoesDeReferencia(versoesGeradas, etapa.id)
+        return {
+          etapaAnterior: ref.etapaAnterior ? posicoesPorVersao.get(ref.etapaAnterior)! : null,
+          primeiraEtapa: ref.primeiraEtapa ? posicoesPorVersao.get(ref.primeiraEtapa)! : null,
+        }
+      })(),
       versaoDadosNova: versaoDados++,
     })
     stmts.forEach(push)
@@ -214,6 +225,8 @@ for (const cargo of m.cargos) {
     const snap = stmts.filter((s) => s.sql.includes("INSERT INTO snapshots_classificacao"))
     anteriores = new Map()
     for (const s of snap) for (const l of JSON.parse(s.params[1] as string) as { c: string; p: number | null }[]) anteriores.set(l.c, l.p)
+    versoesGeradas.push({ id: versaoId, numero, etapaId: etapa.id })
+    posicoesPorVersao.set(versaoId, anteriores)
   })
 
   // Inscrições de exemplo para testes locais (arquivo fora do Git; nunca exibidas no site).

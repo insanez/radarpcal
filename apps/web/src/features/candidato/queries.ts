@@ -28,7 +28,7 @@ export interface RankingParams {
   notaMax?: string
   posMin?: number
   posMax?: number
-  ordem: "posicao" | "nota" | "evolucao" | "objetiva" | "discursiva" | "redacao"
+  ordem: "posicao" | "nota" | "evolucao" | "objetiva" | "discursiva" | "redacao" | "etapa" | "inicio"
   direcao?: "asc" | "desc"
 }
 
