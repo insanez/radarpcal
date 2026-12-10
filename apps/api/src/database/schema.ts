@@ -227,6 +227,15 @@ export const snapshotsClassificacao = sqliteTable(
     posicaoEtapaAnterior: integer("posicao_etapa_anterior"),
     /** Posição na última lista da primeira etapa do concurso. */
     posicaoPrimeiraEtapa: integer("posicao_primeira_etapa"),
+    // Os mesmos campos dentro de cada lista reservada (posições na cota), para o ranking filtrado por cota.
+    posicaoAnteriorNegros: integer("posicao_anterior_negros"),
+    posicaoObjetivaNegros: integer("posicao_objetiva_negros"),
+    posicaoEtapaAnteriorNegros: integer("posicao_etapa_anterior_negros"),
+    posicaoPrimeiraEtapaNegros: integer("posicao_primeira_etapa_negros"),
+    posicaoAnteriorPcd: integer("posicao_anterior_pcd"),
+    posicaoObjetivaPcd: integer("posicao_objetiva_pcd"),
+    posicaoEtapaAnteriorPcd: integer("posicao_etapa_anterior_pcd"),
+    posicaoPrimeiraEtapaPcd: integer("posicao_primeira_etapa_pcd"),
     posicaoOficial: integer("posicao_oficial"),
     posicaoOficialPcd: integer("posicao_oficial_pcd"),
     posicaoNegros: integer("posicao_negros"),
@@ -244,6 +253,8 @@ export const snapshotsClassificacao = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.versaoId, t.candidatoId] }),
     index("snap_versao_posicao_idx").on(t.versaoId, t.posicao),
+    index("snap_versao_negros_idx").on(t.versaoId, t.posicaoNegros),
+    index("snap_versao_pcd_idx").on(t.versaoId, t.posicaoPcd),
     index("snap_versao_total_idx").on(t.versaoId, t.notaTotal),
     index("snap_versao_situacao_idx").on(t.versaoId, t.situacao),
     index("snap_candidato_idx").on(t.candidatoId),

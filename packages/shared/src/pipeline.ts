@@ -101,7 +101,7 @@ function normalizarModalidades(v: RegistroBruto["modalidades"]): Modalidade[] | 
   const set = new Set<Modalidade>(["ampla"])
   for (const p of parts) {
     if (p === "ampla" || p === "ac") set.add("ampla")
-    else if (p === "negros" || p === "ppp" || p === "negro") set.add("negros")
+    else if (["negros", "negro", "ppp", "ppiq", "ppi", "cota racial"].includes(p)) set.add("negros")
     else if (p === "pcd" || p === "deficiencia") set.add("pcd")
     else return "invalida"
   }

@@ -10,7 +10,7 @@ O Cebraspe publica os resultados em texto corrido, no formato:
     1.1.1.1 Resultado final dos candidatos que solicitaram concorrer como pessoas com deficiência ...
 
 Este módulo identifica cada lista (seção), o cargo, o tipo de lista (notas, relação de aptos,
-convocação, classificação, pendências), as sublistas (PcD, sub judice, gestantes) e as colunas
+convocação, classificação, pendências), as sublistas (PcD, cotas raciais, sub judice, gestantes) e as colunas
 descritas em "na seguinte ordem", e devolve registros estruturados.
 
 Nada é presumido: candidatos que não aparecem em uma relação NÃO são marcados como eliminados aqui.
@@ -119,6 +119,18 @@ def detectar_etapa(t: str) -> str | None:
         if chave in t:
             return etapa
     return None
+
+
+# Cotas raciais: "negros" (PCPE), "pessoas pretas, pardas, indígenas e quilombolas" (PPIQ, PCAL 2026)…
+_COTA_RACIAL = re.compile(r"\bnegr[oa]s?\b|\bpret[oa]s?\b|\bpard[oa]s?\b|\bindigenas?\b|\bquilombolas?\b|\bppiq\b|\bppp\b")
+# Listas de quem PERDEU a condição (não enquadrados na heteroidentificação etc.) não marcam a cota.
+_FORA_DA_COTA = re.compile(r"\bnao (foram )?(enquadrad|considerad|confirmad|homologad)|\binaptos\b|\bindeferid|\beliminad|\bnao compareceram")
+
+
+def eh_cota_racial(descricao: str) -> bool:
+    """Sublista das vagas reservadas a candidatos negros/PPIQ (ex.: "1.1.2 ... que se autodeclararam negros")."""
+    s = sem_acento(descricao).lower()
+    return bool(_COTA_RACIAL.search(s)) and not _FORA_DA_COTA.search(s)
 
 
 def detectar_tipo(t: str) -> str:
@@ -290,6 +302,7 @@ def processar_pdf(caminho: str) -> Documento:
             resultado=detectar_resultado(topo_cabecalho) or detectar_resultado(descricao),
             sublista={
                 "pcd": "deficiencia" in s,
+                "negros": eh_cota_racial(descricao),
                 "subJudice": "sub judice" in s,
                 "gestante": "gestante" in s,
             },

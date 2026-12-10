@@ -45,6 +45,14 @@ export interface DadosEstatisticos extends EstatisticasVersao {
   etapa: ResumoEtapa
 }
 
+/** Posições de um candidato em uma versão: geral e dentro de cada lista reservada (cota). */
+export interface PosicoesCandidato {
+  geral: number | null
+  negros: number | null
+  pcd: number | null
+}
+export type PosicoesVersao = Map<string, PosicoesCandidato>
+
 export interface EntradaPublicacao {
   concursoId: string
   cargoId: string
@@ -62,12 +70,12 @@ export interface EntradaPublicacao {
   novoEstado: EstadoCandidato[]
   previa: PreviaImportacao | null
   /** Posições da versão ativa anterior, para calcular a evolução. */
-  posicoesAnteriores: Map<string, number | null>
+  posicoesAnteriores: PosicoesVersao
   /**
    * Posições nas listas de referência por etapa (ver `versoesDeReferencia`): última lista da
    * etapa anterior e da primeira etapa. null/ausente = sem referência (variação não exibida).
    */
-  posicoesReferencia?: { etapaAnterior: Map<string, number | null> | null; primeiraEtapa: Map<string, number | null> | null }
+  posicoesReferencia?: { etapaAnterior: PosicoesVersao | null; primeiraEtapa: PosicoesVersao | null }
   versaoDadosNova: number
 }
 
@@ -187,22 +195,41 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
   const estadoPorId = new Map(e.novoEstado.map((c) => [c.id, c]))
   // Posição só pela objetiva: permite mostrar quantas posições a redação fez ganhar/perder.
   const posicoesObjetiva = calcularPosicoesSoObjetiva(e.novoEstado, classificacao, e.regras)
+  // O mesmo dentro de cada cota: classificação só pela objetiva entre os classificados da lista reservada.
+  const naCota = (m: "negros" | "pcd") => classificacao.filter((k) => k.posicaoModalidade[m] !== undefined)
+  const objetivaNegros = calcularPosicoesSoObjetiva(e.novoEstado, naCota("negros"), e.regras)
+  const objetivaPcd = calcularPosicoesSoObjetiva(e.novoEstado, naCota("pcd"), e.regras)
+  const etapaAnt = e.posicoesReferencia?.etapaAnterior ?? null
+  const primeira = e.posicoesReferencia?.primeiraEtapa ?? null
   let classificacoesAlteradas = 0
   const linhas = classificacao.map((k) => {
     const c = estadoPorId.get(k.id)!
     const anterior = e.posicoesAnteriores.get(k.id) ?? null
-    if (anterior !== k.posicao) classificacoesAlteradas++
+    if ((anterior?.geral ?? null) !== k.posicao) classificacoesAlteradas++
+    const pn = k.posicaoModalidade.negros ?? null
+    const pp = k.posicaoModalidade.pcd ?? null
+    // Variações dentro da cota só fazem sentido para quem está na cota nesta versão.
+    const naNegros = (v: number | null | undefined) => (pn === null ? null : (v ?? null))
+    const naPcd = (v: number | null | undefined) => (pp === null ? null : (v ?? null))
     return {
       c: k.id,
       p: k.posicao,
-      pa: anterior,
+      pa: anterior?.geral ?? null,
       pobj: posicoesObjetiva.get(k.id) ?? null,
-      pea: e.posicoesReferencia?.etapaAnterior?.get(k.id) ?? null,
-      ppe: e.posicoesReferencia?.primeiraEtapa?.get(k.id) ?? null,
+      pea: etapaAnt?.get(k.id)?.geral ?? null,
+      ppe: primeira?.get(k.id)?.geral ?? null,
+      pan: naNegros(anterior?.negros),
+      pobjn: naNegros(objetivaNegros.get(k.id)),
+      pean: naNegros(etapaAnt?.get(k.id)?.negros),
+      ppen: naNegros(primeira?.get(k.id)?.negros),
+      pap: naPcd(anterior?.pcd),
+      pobjp: naPcd(objetivaPcd.get(k.id)),
+      peap: naPcd(etapaAnt?.get(k.id)?.pcd),
+      ppep: naPcd(primeira?.get(k.id)?.pcd),
       po: c.classificacaoOficial,
       pop: c.classificacaoOficialPcd,
-      pn: k.posicaoModalidade.negros ?? null,
-      pp: k.posicaoModalidade.pcd ?? null,
+      pn,
+      pp,
       o: c.notaObjetiva,
       d: c.notaDiscursiva,
       t: k.notaTotal,
@@ -216,8 +243,12 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
   })
   for (const lote of chunks(linhas)) {
     stmts.push({
-      sql: `INSERT INTO snapshots_classificacao (versao_id, candidato_id, posicao, posicao_anterior, posicao_objetiva, posicao_etapa_anterior, posicao_primeira_etapa, posicao_oficial, posicao_oficial_pcd, posicao_negros, posicao_pcd, nota_objetiva, nota_discursiva, nota_total, situacao, zona, zona_modalidade, empate_pendente, distancia_imediatas, distancia_reserva)
-            SELECT ?, value->>'c', value->>'p', value->>'pa', value->>'pobj', value->>'pea', value->>'ppe', value->>'po', value->>'pop', value->>'pn', value->>'pp', value->>'o', value->>'d', value->>'t', value->>'s', value->>'z', value->>'zm', value->>'e', value->>'di', value->>'dr'
+      sql: `INSERT INTO snapshots_classificacao (versao_id, candidato_id, posicao, posicao_anterior, posicao_objetiva, posicao_etapa_anterior, posicao_primeira_etapa,
+                                                 posicao_anterior_negros, posicao_objetiva_negros, posicao_etapa_anterior_negros, posicao_primeira_etapa_negros,
+                                                 posicao_anterior_pcd, posicao_objetiva_pcd, posicao_etapa_anterior_pcd, posicao_primeira_etapa_pcd,
+                                                 posicao_oficial, posicao_oficial_pcd, posicao_negros, posicao_pcd, nota_objetiva, nota_discursiva, nota_total, situacao, zona, zona_modalidade, empate_pendente, distancia_imediatas, distancia_reserva)
+            SELECT ?, value->>'c', value->>'p', value->>'pa', value->>'pobj', value->>'pea', value->>'ppe',
+                   value->>'pan', value->>'pobjn', value->>'pean', value->>'ppen', value->>'pap', value->>'pobjp', value->>'peap', value->>'ppep', value->>'po', value->>'pop', value->>'pn', value->>'pp', value->>'o', value->>'d', value->>'t', value->>'s', value->>'z', value->>'zm', value->>'e', value->>'di', value->>'dr'
               FROM json_each(?)`,
       params: [e.versaoId, JSON.stringify(lote)],
     })
@@ -239,6 +270,18 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
   })
 
   return { stmts, estatisticas: dados, classificacoesAlteradas }
+}
+
+/** Posições gravadas nos snapshots de uma publicação (usado pelos scripts de seed para encadear versões). */
+export function posicoesDasInstrucoes(stmts: Stmt[]): PosicoesVersao {
+  const out: PosicoesVersao = new Map()
+  for (const s of stmts) {
+    if (!s.sql.includes("INSERT INTO snapshots_classificacao")) continue
+    for (const l of JSON.parse(s.params[1] as string) as { c: string; p: number | null; pn: number | null; pp: number | null }[]) {
+      out.set(l.c, { geral: l.p, negros: l.pn, pcd: l.pp })
+    }
+  }
+  return out
 }
 
 /** Serializa instruções com parâmetros literais (usado no arquivo de seed). */

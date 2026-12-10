@@ -15,7 +15,7 @@ import type { AdminCtx, Env } from "../env"
 import { novoId, sha256 } from "../lib/crypto"
 import { ApiError, naoEncontrado } from "../lib/http"
 import { invalidarContexto, versaoDados, type CargoCtx, type Contexto } from "./contexto"
-import { montarPublicacao, type Stmt } from "./publicar"
+import { montarPublicacao, type PosicoesVersao, type Stmt } from "./publicar"
 
 export async function carregarEstado(env: Env, cargoId: string): Promise<EstadoCandidato[]> {
   const r = await env.DB.prepare(
@@ -38,10 +38,12 @@ export async function carregarEstado(env: Env, cargoId: string): Promise<EstadoC
   }))
 }
 
-export async function posicoesDaVersao(env: Env, versaoId: string | null): Promise<Map<string, number | null>> {
+export async function posicoesDaVersao(env: Env, versaoId: string | null): Promise<PosicoesVersao> {
   if (!versaoId) return new Map()
-  const r = await env.DB.prepare("SELECT candidato_id, posicao FROM snapshots_classificacao WHERE versao_id = ?").bind(versaoId).all<{ candidato_id: string; posicao: number | null }>()
-  return new Map(r.results.map((x) => [x.candidato_id, x.posicao]))
+  const r = await env.DB.prepare("SELECT candidato_id, posicao, posicao_negros, posicao_pcd FROM snapshots_classificacao WHERE versao_id = ?")
+    .bind(versaoId)
+    .all<{ candidato_id: string; posicao: number | null; posicao_negros: number | null; posicao_pcd: number | null }>()
+  return new Map(r.results.map((x) => [x.candidato_id, { geral: x.posicao, negros: x.posicao_negros, pcd: x.posicao_pcd }]))
 }
 
 /** Posições nas listas de referência (etapa anterior e primeira etapa) para uma nova versão. */
