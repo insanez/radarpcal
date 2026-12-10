@@ -8,6 +8,7 @@
  *         → atualizar estado atual → ativar a nova versão → invalidar caches (versao_dados).
  */
 import {
+  calcularPosicoesSoObjetiva,
   estaConcorrendo,
   normalizarNome,
   processarVersao,
@@ -179,6 +180,8 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
 
   // 3. Snapshots de classificação.
   const estadoPorId = new Map(e.novoEstado.map((c) => [c.id, c]))
+  // Posição só pela objetiva: permite mostrar quantas posições a redação fez ganhar/perder.
+  const posicoesObjetiva = calcularPosicoesSoObjetiva(e.novoEstado, classificacao, e.regras)
   let classificacoesAlteradas = 0
   const linhas = classificacao.map((k) => {
     const c = estadoPorId.get(k.id)!
@@ -188,6 +191,7 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
       c: k.id,
       p: k.posicao,
       pa: anterior,
+      pobj: posicoesObjetiva.get(k.id) ?? null,
       po: c.classificacaoOficial,
       pop: c.classificacaoOficialPcd,
       pn: k.posicaoModalidade.negros ?? null,
@@ -205,8 +209,8 @@ export function montarPublicacao(e: EntradaPublicacao): { stmts: Stmt[]; estatis
   })
   for (const lote of chunks(linhas)) {
     stmts.push({
-      sql: `INSERT INTO snapshots_classificacao (versao_id, candidato_id, posicao, posicao_anterior, posicao_oficial, posicao_oficial_pcd, posicao_negros, posicao_pcd, nota_objetiva, nota_discursiva, nota_total, situacao, zona, zona_modalidade, empate_pendente, distancia_imediatas, distancia_reserva)
-            SELECT ?, value->>'c', value->>'p', value->>'pa', value->>'po', value->>'pop', value->>'pn', value->>'pp', value->>'o', value->>'d', value->>'t', value->>'s', value->>'z', value->>'zm', value->>'e', value->>'di', value->>'dr'
+      sql: `INSERT INTO snapshots_classificacao (versao_id, candidato_id, posicao, posicao_anterior, posicao_objetiva, posicao_oficial, posicao_oficial_pcd, posicao_negros, posicao_pcd, nota_objetiva, nota_discursiva, nota_total, situacao, zona, zona_modalidade, empate_pendente, distancia_imediatas, distancia_reserva)
+            SELECT ?, value->>'c', value->>'p', value->>'pa', value->>'pobj', value->>'po', value->>'pop', value->>'pn', value->>'pp', value->>'o', value->>'d', value->>'t', value->>'s', value->>'z', value->>'zm', value->>'e', value->>'di', value->>'dr'
               FROM json_each(?)`,
       params: [e.versaoId, JSON.stringify(lote)],
     })

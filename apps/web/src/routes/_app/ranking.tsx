@@ -49,6 +49,7 @@ export const Route = createFileRoute("/_app/ranking")({
 })
 
 type Ordem = RankingParams["ordem"]
+const TITULO_REDACAO = "Posições ganhas ou perdidas com a redação, comparando com a classificação só pela nota da objetiva"
 const col = createColumnHelper<LinhaRanking>()
 const ZONA_BORDA: Record<string, string> = {
   imediatas: "shadow-[inset_3px_0_0_var(--success)]",
@@ -165,6 +166,15 @@ function Page() {
       col.accessor("notaDiscursiva", { id: "discursiva", header: "Disc.", cell: ({ getValue }) => <span className="tabular">{formatScore(getValue())}</span> }),
       col.accessor("notaTotal", { id: "nota", header: "Total", cell: ({ getValue }) => <span className="font-semibold tabular">{formatScore(getValue())}</span> }),
       col.accessor("evolucao", { id: "evolucao", header: "Var.", cell: ({ getValue }) => <PositionChange value={getValue()} showZero={false} /> }),
+      col.accessor("ganhoRedacao", {
+        id: "redacao",
+        header: () => <span title={TITULO_REDACAO}>Redação</span>,
+        cell: ({ row }) => (
+          <span title={row.original.posicaoObjetiva ? `${formatInt(row.original.posicaoObjetiva)}º só com a objetiva` : undefined}>
+            <PositionChange value={row.original.ganhoRedacao} />
+          </span>
+        ),
+      }),
       col.accessor("situacao", {
         header: "Situação",
         enableSorting: false,
@@ -174,13 +184,15 @@ function Page() {
     [],
   )
 
+  // A coluna "Redação" só aparece quando a versão tem a comparação objetiva × objetiva + redação.
+  const temRedacao = data?.comparaRedacao ?? false
   const table = useReactTable({
     data: data?.linhas ?? [],
     columns,
     getCoreRowModel: getCoreRowModel(),
     manualSorting: true,
     manualPagination: true,
-    state: { sorting },
+    state: { sorting, columnVisibility: { redacao: temRedacao } },
     onSortingChange: setSorting,
     enableSortingRemoval: false,
   })
@@ -299,6 +311,7 @@ function Page() {
               <SelectItem value="evolucao:desc">Maior avanço</SelectItem>
               <SelectItem value="objetiva:desc">Maior objetiva</SelectItem>
               <SelectItem value="discursiva:desc">Maior discursiva</SelectItem>
+              {temRedacao && <SelectItem value="redacao:desc">Mais ganhou com a redação</SelectItem>}
             </SelectContent>
           </Select>
         )}
@@ -337,6 +350,11 @@ function Page() {
                 <span className="text-foreground font-semibold">Total {formatScore(l.notaTotal)}</span>
                 {l.posicaoOficial && <span>Oficial {formatInt(l.posicaoOficial)}º</span>}
                 <PositionChange value={l.evolucao} showZero={false} />
+                {l.ganhoRedacao !== null && (
+                  <span className="inline-flex items-center gap-1" title={TITULO_REDACAO}>
+                    Redação <PositionChange value={l.ganhoRedacao} />
+                  </span>
+                )}
               </div>
             </li>
           ))}
@@ -353,7 +371,7 @@ function Page() {
                     return (
                       <TableHead
                         key={h.id}
-                        className={cn("text-xs", ["objetiva", "discursiva", "nota", "evolucao"].includes(h.id) && "text-right")}
+                        className={cn("text-xs", ["objetiva", "discursiva", "nota", "evolucao", "redacao"].includes(h.id) && "text-right")}
                         aria-sort={s ? (s === "asc" ? "ascending" : "descending") : undefined}
                       >
                         {sortable ? (
@@ -389,7 +407,7 @@ function Page() {
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className={cn("py-2 text-sm", ["objetiva", "discursiva", "nota", "evolucao"].includes(cell.column.id) && "text-right", cell.column.id === "nome" && "max-w-[280px]")}
+                      className={cn("py-2 text-sm", ["objetiva", "discursiva", "nota", "evolucao", "redacao"].includes(cell.column.id) && "text-right", cell.column.id === "nome" && "max-w-[280px]")}
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
@@ -450,6 +468,7 @@ function Page() {
           </span>
         )}
         <span>"Oficial" = posição publicada pelo Cebraspe.</span>
+        {temRedacao && <span>"Redação" = posições ganhas (↑) ou perdidas (↓) com a redação, em relação à classificação só pela objetiva.</span>}
         {data?.versao && <LastUpdated at={data.versao.publicadaEm} label={`Versão ${data.versao.numero} · ${data.versao.descricao} ·`} />}
       </div>
     </div>

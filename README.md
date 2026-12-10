@@ -31,6 +31,7 @@ Plataforma independente para acompanhar a classificação em concursos policiais
 - **Classificação:** é recalculada pela plataforma a cada publicação importada e gera uma **versão** do ranking.
   - Toda versão fica guardada, com snapshot de posições e estatísticas, e pode ser restaurada.
   - Notas são armazenadas como inteiros em centésimos, para evitar erro de arredondamento.
+  - Quando a lista importada traz a nota da discursiva (redação), cada classificado ganha também a posição que teria **só pela objetiva**, no mesmo grupo de classificados. O ranking mostra a diferença na coluna **Redação** (↑ posições ganhas, ↓ perdidas). Notas objetivas iguais dividem a mesma posição.
 
 ### Arquitetura
 

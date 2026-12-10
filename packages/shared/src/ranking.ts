@@ -247,3 +247,35 @@ function atribuirZonas(
     r.distanciaReserva = Number.isFinite(dRes) ? dRes : null
   }
 }
+
+/**
+ * Posição que cada candidato classificado teria considerando APENAS a nota da prova objetiva,
+ * dentro do mesmo grupo de classificados da versão (quem tem `posicao`).
+ *
+ * Serve para mostrar quantas posições cada um ganhou ou perdeu com a prova discursiva (redação):
+ * `posicaoObjetiva - posicao` (positivo = subiu com a redação).
+ *
+ * Só é calculada quando a discursiva compõe a nota (peso > 0) e a lista já traz notas da
+ * discursiva; caso contrário, devolve um mapa vazio. Notas objetivas iguais compartilham a
+ * menor posição (não aplicamos desempates que dependam da discursiva).
+ */
+export function calcularPosicoesSoObjetiva(
+  candidatos: Pick<CandidatoRanking, "id" | "notaObjetiva" | "notaDiscursiva">[],
+  classificacao: Pick<Classificacao, "id" | "posicao">[],
+  regras: Pick<RegrasClassificacao, "pesos">,
+): Map<string, number> {
+  const out = new Map<string, number>()
+  if (regras.pesos.discursiva <= 0) return out
+  const classificados = new Set(classificacao.filter((c) => c.posicao !== null).map((c) => c.id))
+  const grupo = candidatos.filter((c) => classificados.has(c.id) && c.notaObjetiva !== null) as (Pick<CandidatoRanking, "id" | "notaDiscursiva"> & {
+    notaObjetiva: number
+  })[]
+  if (!grupo.some((c) => c.notaDiscursiva !== null)) return out
+  grupo.sort((a, b) => b.notaObjetiva - a.notaObjetiva)
+  let pos = 0
+  grupo.forEach((c, i) => {
+    if (i === 0 || grupo[i - 1]!.notaObjetiva !== c.notaObjetiva) pos = i + 1
+    out.set(c.id, pos)
+  })
+  return out
+}

@@ -221,6 +221,8 @@ export const snapshotsClassificacao = sqliteTable(
     candidatoId: text("candidato_id").notNull().references(() => candidatos.id, { onDelete: "cascade" }),
     posicao: integer("posicao"),
     posicaoAnterior: integer("posicao_anterior"),
+    /** Posição considerando só a prova objetiva (mesmo grupo de classificados); null sem discursiva. */
+    posicaoObjetiva: integer("posicao_objetiva"),
     posicaoOficial: integer("posicao_oficial"),
     posicaoOficialPcd: integer("posicao_oficial_pcd"),
     posicaoNegros: integer("posicao_negros"),
