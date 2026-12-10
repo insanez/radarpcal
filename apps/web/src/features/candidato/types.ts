@@ -54,6 +54,14 @@ export interface LinhaRanking {
   posicaoAnterior: number | null
   posicaoOficial: number | null
   evolucao: number | null
+  /** Posição considerando só a prova objetiva. */
+  posicaoObjetiva: number | null
+  /** Posições ganhas (+) ou perdidas (−) com a redação. */
+  ganhoRedacao: number | null
+  /** Posições ganhas (+) ou perdidas (−) desde a última lista da etapa anterior. */
+  variacaoEtapa: number | null
+  /** Posições ganhas (+) ou perdidas (−) desde a última lista da primeira etapa. */
+  variacaoInicio: number | null
   nome: string
   inscricao: string
   notaObjetiva: number | null
@@ -74,6 +82,12 @@ export interface RankingResposta {
   porPagina: number
   versao: { numero: number; descricao: string; publicadaEm: string } | null
   regras?: VagasRegras
+  /** A versão traz a comparação objetiva × objetiva + redação (coluna "Redação"). */
+  comparaRedacao?: boolean
+  /** A versão traz a variação em relação à etapa anterior (coluna "Etapa"). */
+  comparaEtapa?: boolean
+  /** A versão traz a variação desde a primeira etapa (coluna "Início"). */
+  comparaInicio?: boolean
 }
 
 export interface ResumoNotas {

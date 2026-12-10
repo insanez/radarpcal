@@ -445,3 +445,40 @@ export function contarClassificacoesAlteradas(antes: Classificacao[], depois: Cl
   const m = new Map(antes.map((c) => [c.id, c.posicao]))
   return depois.filter((c) => m.get(c.id) !== c.posicao).length
 }
+
+export interface VersaoParaReferencia {
+  id: string
+  numero: number
+  etapaId: string | null
+  /** Versão restaurada por esta (restauração desfaz as versões publicadas depois dela). */
+  restauradaDe?: string | null
+}
+
+/**
+ * Escolhe, entre as versões já publicadas de um cargo (todas anteriores à nova), as versões
+ * usadas para medir quantas posições cada candidato ganhou ou perdeu:
+ * - `etapaAnterior`: a última lista da etapa anterior à da nova versão (o resultado
+ *   provisório → definitivo da mesma etapa não conta como mudança de etapa);
+ * - `primeiraEtapa`: a última lista da primeira etapa do concurso (null enquanto a nova
+ *   versão ainda for da primeira etapa).
+ * Versões desfeitas por uma restauração não contam: a restauração assume o lugar da versão
+ * restaurada. A migração 0005 preenche as versões antigas com a mesma regra, exceto esse
+ * tratamento de restaurações.
+ */
+export function versoesDeReferencia(
+  versoes: VersaoParaReferencia[],
+  etapaId: string | null,
+): { etapaAnterior: string | null; primeiraEtapa: string | null } {
+  const cadeia: VersaoParaReferencia[] = []
+  for (const v of [...versoes].sort((a, b) => a.numero - b.numero)) {
+    const alvo = v.restauradaDe ? cadeia.find((x) => x.id === v.restauradaDe) : undefined
+    if (alvo) cadeia.splice(cadeia.indexOf(alvo))
+    cadeia.push(v)
+  }
+  const comEtapa = cadeia.filter((v) => v.etapaId !== null)
+  const primeira = comEtapa[0]?.etapaId ?? null
+  if (etapaId === null) return { etapaAnterior: null, primeiraEtapa: null }
+  const etapaAnterior = comEtapa.filter((v) => v.etapaId !== etapaId).at(-1)?.id ?? null
+  const primeiraEtapa = primeira !== null && primeira !== etapaId ? (comEtapa.filter((v) => v.etapaId === primeira).at(-1)?.id ?? null) : null
+  return { etapaAnterior, primeiraEtapa }
+}

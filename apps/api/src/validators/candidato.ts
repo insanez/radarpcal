@@ -38,7 +38,7 @@ export const rankingQuery = z.object({
   notaMax: notaOpcional,
   posMin: inteiroOpcional(1, 1_000_000),
   posMax: inteiroOpcional(1, 1_000_000),
-  ordem: z.enum(["posicao", "nota", "evolucao", "objetiva", "discursiva"]).default("posicao"),
+  ordem: z.enum(["posicao", "nota", "evolucao", "objetiva", "discursiva", "redacao", "etapa", "inicio"]).default("posicao"),
   direcao: z.enum(["asc", "desc"]).optional(),
 })
 
