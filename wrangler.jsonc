@@ -1,7 +1,7 @@
 {
   // Um único Worker serve o frontend estático (apps/web/dist) e a API (/api/*).
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "radar-pcal",
+  "name": "app",
   "main": "apps/api/src/index.ts",
   "compatibility_date": "2025-11-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -34,7 +34,9 @@
   ],
   "env": {
     "production": {
-      "name": "radar-pcal",
+      "name": "app",
+      // Publica em https://app.radarpolicial.workers.dev (subdomínio workers.dev da conta).
+      "workers_dev": true,
       "vars": {
         "ENVIRONMENT": "production",
         "ACCESS_TEAM_DOMAIN": "",
@@ -45,7 +47,7 @@
         {
           "binding": "DB",
           "database_name": "radar-pcal",
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "c866ce7f-f003-43c6-b28c-1d0446ebbd35",
           "migrations_dir": "migrations"
         }
       ],

@@ -52,6 +52,31 @@ test.describe("com sessão de Agente", () => {
     await expect(page.getByText(AGENTE, { exact: true })).toHaveCount(0)
     expect(erros).toEqual([])
   })
+
+  test("ranking só da cota PPP ou PcD, com posição dentro da cota @celular", async ({ page, isMobile }) => {
+    const erros = vigiarErros(page)
+    await page.goto("/ranking")
+    await expect(page.getByRole("heading", { name: "Ranking geral", level: 1 })).toBeVisible()
+    for (const [aba, titulo, selo] of [
+      ["PPP", "Ranking PPP", "PPP"],
+      ["PcD", "Ranking PcD", "PcD"],
+    ] as const) {
+      await page.getByRole("tab", { name: aba, exact: true }).click()
+      await expect(page.getByRole("heading", { name: titulo, level: 1 })).toBeVisible()
+      // A lista começa em 1º e todos os candidatos são da cota.
+      const linhas = isMobile ? page.locator("main ul[aria-busy] > li") : page.locator("tbody tr")
+      await expect(linhas.first()).toContainText("1º")
+      const n = await linhas.count()
+      expect(n).toBeGreaterThan(5)
+      for (let i = 0; i < n; i++) await expect(linhas.nth(i)).toContainText(selo)
+      // A posição na classificação geral continua visível.
+      if (isMobile) await expect(linhas.first()).toContainText("Geral")
+      else await expect(page.getByRole("columnheader", { name: "Geral" })).toBeVisible()
+    }
+    await page.getByRole("tab", { name: "Todos", exact: true }).click()
+    await expect(page.getByRole("heading", { name: "Ranking geral", level: 1 })).toBeVisible()
+    expect(erros).toEqual([])
+  })
 })
 
 test("sair encerra a sessão", async ({ page }) => {
@@ -60,4 +85,39 @@ test("sair encerra a sessão", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/)
   await page.goto("/painel")
   await expect(page).toHaveURL(/\/$/)
+})
+
+test("PCAL 2026 sem resultado: entra sem inscrição e vê os dados do edital", async ({ page }) => {
+  const erros = vigiarErros(page)
+  await page.goto("/")
+  await page.getByRole("radio", { name: /PCAL 2026 · Polícia Civil do Estado de Alagoas/ }).click()
+  await page.getByRole("radio", { name: "Escrivão" }).click()
+  // Sem resultado publicado não há inscrição a validar: o campo some.
+  await expect(page.getByLabel("Número de inscrição")).toHaveCount(0)
+  await page.getByRole("button", { name: "Entrar sem inscrição" }).click()
+  await expect(page).toHaveURL(/\/concurso$/)
+  await expect(page.getByText("Resultados: aguardando publicação")).toBeVisible()
+  await expect(page.getByText("Aguardando publicação").first()).toBeVisible()
+  await expect(page.getByText("3.917", { exact: true })).toBeVisible() // inscritos de Escrivão
+  // Sem painel pessoal: /painel leva à visão geral; ranking e documentos ficam restritos à PCAL.
+  await page.goto("/painel")
+  await expect(page).toHaveURL(/\/concurso$/)
+  await page.goto("/publicacoes")
+  await expect(page.getByText("Edital nº 1 – Abertura")).toBeVisible()
+  expect(erros).toEqual([])
+})
+
+test("concurso com resultados exige inscrição e não mistura concursos", async ({ request }) => {
+  const headers = { "X-Radar-Request": "1" }
+  const lista = (await (await request.get("/api/concursos")).json()) as { slug: string; acesso: string; ambiente: string }[]
+  const demo = lista.find((c) => c.ambiente === "demonstracao")!
+  expect(demo.acesso).toBe("inscricao")
+  expect(lista.find((c) => c.slug === "pcal-2026")?.acesso).toBe("aguardando_resultados")
+
+  const semInscricao = await request.post("/api/sessao", { headers, data: { concurso: demo.slug, cargo: "agente" } })
+  expect(semInscricao.status()).toBe(400)
+
+  // Inscrição válida no concurso de demonstração não serve para a PCAL 2026.
+  const outro = await request.post("/api/sessao", { headers, data: { concurso: "pcal-2026", cargo: "agente", inscricao: AGENTE } })
+  expect(outro.status()).toBe(401)
 })

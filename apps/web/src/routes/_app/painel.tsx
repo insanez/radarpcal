@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Link, createFileRoute } from "@tanstack/react-router"
+import { Link, createFileRoute, redirect } from "@tanstack/react-router"
 import { MODALIDADE_LABEL, ZONA_LABEL, type Zona } from "@radar/shared"
 import {
   ArrowRightIcon,
@@ -26,6 +26,10 @@ import { formatDate, formatInt, formatPct, formatScore } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_app/painel")({
+  // Visitantes (sem inscrição) não têm painel pessoal: vão para a visão geral do concurso.
+  beforeLoad: ({ context }) => {
+    if (context.sessao.visitante) throw redirect({ to: "/concurso", replace: true })
+  },
   loader: ({ context }) => context.queryClient.ensureQueryData(painelQuery),
   pendingComponent: () => <LoadingSkeleton />,
   component: Page,

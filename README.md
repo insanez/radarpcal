@@ -1,8 +1,8 @@
-# Radar PCAL 2026
+# Radar Policial
 
-Plataforma independente para acompanhar a classificação do concurso da Polícia Civil de Alagoas (cargos de **Agente** e **Escrivão**). Os dados vêm exclusivamente de publicações oficiais da banca e do Diário Oficial.
+Plataforma independente para acompanhar a classificação em concursos policiais. O primeiro concurso acompanhado é o **PCAL 2026**, da Polícia Civil de Alagoas (cargos de **Agente** e **Escrivão**); outros, como o PCPE 2023, podem ser adicionados. Os dados vêm exclusivamente de publicações oficiais das bancas e dos Diários Oficiais.
 
-> **Aviso.** A plataforma não pertence à Polícia Civil de Alagoas nem ao Cebraspe e não usa símbolos oficiais. Em caso de divergência, prevalecem os documentos oficiais.
+> **Aviso.** A plataforma não pertence a nenhuma polícia, governo ou banca (como a Polícia Civil de Alagoas ou o Cebraspe) e não usa símbolos oficiais. Em caso de divergência, prevalecem os documentos oficiais.
 
 ## Sumário
 
@@ -22,14 +22,18 @@ Plataforma independente para acompanhar a classificação do concurso da Políci
 
 ## Como funciona
 
-- **Candidato:** entra informando o cargo e o número de inscrição. Não há senha, CPF nem e-mail. A sessão dura 30 dias em um cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
+- **Candidato:** escolhe o **concurso** e o cargo e informa o número de inscrição. O acesso fica restrito ao concurso escolhido. Não há senha, CPF nem e-mail.
+  - **Sem inscrição (visitante):** permitido em concursos com acesso livre (hoje o PCPE 2023, já finalizado) e em concursos que ainda não têm resultado publicado (hoje a PCAL 2026). O visitante vê "Sobre o concurso", ranking, estatísticas, simulador, cronograma e publicações, sem painel pessoal nem evolução. Quando sai o primeiro resultado de um concurso sem acesso livre, as sessões de visitante dele deixam de valer e passa a ser exigida a inscrição. A sessão dura 30 dias em um cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
   - Telas: Meu painel, Ranking, Estatísticas, Evolução, Simulador, Cronograma e Publicações.
   - O candidato **só visualiza**. As únicas ações que chegam ao servidor são entrar, sair e o registro anônimo de visita para as métricas. O simulador roda inteiramente no navegador e não grava nada.
-- **Administração:** fica em `/admin`, protegida pelo Cloudflare Access (SSO + MFA) e por uma lista de administradores no banco.
+- **Administração:** fica em `/admin`, protegida por login próprio (e-mail, senha e código de aplicativo autenticador) ou, se configurado, pelo Cloudflare Access (SSO + MFA), sempre com uma lista de administradores no banco.
   - Telas: Dashboard, Importação, Candidatos, Etapas, Publicações, Histórico, Métricas e Configurações.
 - **Classificação:** é recalculada pela plataforma a cada publicação importada e gera uma **versão** do ranking.
   - Toda versão fica guardada, com snapshot de posições e estatísticas, e pode ser restaurada.
   - Notas são armazenadas como inteiros em centésimos, para evitar erro de arredondamento.
+  - Quando a lista importada traz a nota da discursiva (redação), cada classificado ganha também a posição que teria **só pela objetiva**, no mesmo grupo de classificados. O ranking mostra a diferença na coluna **Redação** (↑ posições ganhas, ↓ perdidas). Notas objetivas iguais dividem a mesma posição.
+  - A cada lista importada, o ranking também mostra quantas posições cada candidato ganhou ou perdeu **desde a etapa anterior** (coluna **Etapa**, comparada com a última lista da etapa anterior, então provisório → definitivo da mesma etapa não zera o ganho) e **desde a primeira etapa** (coluna **Início**). Versões desfeitas por uma restauração não entram na comparação.
+  - O ranking pode ser filtrado por lista: **Todos**, **PPP** (cota racial; PPIQ no edital da PCAL 2026) ou **PcD**. Na lista de uma cota, a posição é a posição dentro da cota, a coluna **Geral** mostra a posição na classificação geral e as colunas **Var.**, **Etapa**, **Início** e **Redação** comparam posições dentro da própria cota. A marcação de cota vem das sublistas dos editais do Cebraspe (PcD e cota racial) ou da coluna `modalidades` no CSV (`ampla;negros`, `ampla;pcd`, aceitando também `ppp` e `ppiq`).
 
 ### Arquitetura
 
@@ -100,7 +104,7 @@ Cada concurso no banco tem um **ambiente**, exibido em um aviso no site sempre q
 |---|---|
 | `referencia` | Dados **reais** do concurso PCPE 2023 (Polícia Civil de Pernambuco, Cebraspe). Esse concurso tem cargos e etapas equivalentes aos da PCAL. A plataforma funciona com eles enquanto a PCAL não publica resultados. |
 | `demonstracao` | Dados fictícios gerados por `scripts/demo`, usados nos testes E2E. |
-| `oficial` | O concurso da PCAL, quando os resultados forem publicados. |
+| `oficial` | O concurso da PCAL 2026, cadastrado com os dados já publicados pelo Cebraspe (`scripts/oficial/pcal2026`). |
 
 O concurso exibido no site é escolhido em **Admin → Configurações → Concurso exibido no site**. Trocar de concurso encerra todas as sessões de candidatos.
 
@@ -224,7 +228,29 @@ Em `wrangler.jsonc` → `env.production.vars`, preencha:
 
 **Nunca** defina `ADMIN_DEV_EMAIL` em produção. Ele também é ignorado fora de `ENVIRONMENT=development`.
 
-### 3. Cloudflare Access (área administrativa)
+### 3. Login da área administrativa
+
+Há duas formas de proteger o `/admin`. A API escolhe sozinha: se `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD` estiverem preenchidos, vale o Cloudflare Access; senão, vale o login próprio.
+
+#### Login próprio (padrão)
+
+Cada administrador entra em `/admin/entrar` com **e-mail, senha e o código de 6 dígitos de um aplicativo autenticador** (TOTP: Google Authenticator, Microsoft Authenticator, 1Password etc.).
+
+- Senha com no mínimo 12 caracteres, guardada com PBKDF2-SHA256 (100.000 iterações, sal aleatório).
+- Sessão própria em cookie `__Host-radar_admin` (`HttpOnly`, `Secure`, `SameSite=Strict`), válida por 12 horas, com só o hash do token no banco (`sessoes_admin`). Sair revoga a sessão.
+- Rate limiting por IP e bloqueio da conta por 15 minutos após 5 tentativas erradas seguidas. Códigos TOTP não podem ser reutilizados.
+- Login, falhas, bloqueios e definição de senha ficam em `logs_auditoria`.
+- **Primeiro acesso e redefinição** por link de convite de uso único, válido por 48 horas: o administrador abre o link, cria a senha e lê o QR code no app.
+
+Para gerar o primeiro link (o e-mail precisa já estar em `administradores`, veja o passo 4):
+
+```bash
+pnpm admin:convite seu-email@exemplo.com --producao
+```
+
+Depois disso, os próximos links podem ser gerados no próprio painel, em **Configurações → Administradores → Gerar link de acesso** (ou **Redefinir acesso**).
+
+#### Cloudflare Access (opcional)
 
 1. Em **Zero Trust → Access → Applications**, crie uma aplicação *Self-hosted* com **dois caminhos** no domínio do site:
    - `/admin`, que cobre as telas;
@@ -232,7 +258,7 @@ Em `wrangler.jsonc` → `env.production.vars`, preencha:
 2. Crie uma política *Allow* para os e-mails dos administradores, com **MFA obrigatório** (por exemplo, *Require → Authentication method → mfa*).
 3. Copie a *Application Audience (AUD) Tag* para `ACCESS_AUD`.
 
-A API valida o JWT do Access em toda requisição, conferindo assinatura, audiência e expiração. Depois exige que o e-mail esteja ativo na tabela `administradores`. Sem `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD`, a área administrativa fica bloqueada (503).
+A API valida o JWT do Access em toda requisição, conferindo assinatura, audiência e expiração. Depois exige que o e-mail esteja ativo na tabela `administradores`. Sem `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD`, vale o login próprio descrito acima.
 
 ### 4. Banco e primeiro administrador
 
@@ -253,7 +279,9 @@ pnpm exec wrangler d1 execute DB --remote --env production --file scripts/refere
 pnpm deploy
 ```
 
-Associe um domínio próprio ao Worker em **Workers → radar-pcal → Settings → Domains & Routes**. Antes de divulgar, confira se `/admin` pede o login do Access.
+O Worker se chama `app` e é publicado em **https://app.radarpolicial.workers.dev** (o subdomínio `radarpolicial.workers.dev` é o da conta Cloudflare). O banco D1 e o bucket R2 mantêm o nome técnico `radar-pcal`.
+
+Associe um domínio próprio ao Worker em **Workers → app → Settings → Domains & Routes**. Antes de divulgar, confira se `/admin` pede o login do Access.
 
 ## Backup e restauração
 
@@ -296,4 +324,4 @@ Associe um domínio próprio ao Worker em **Workers → radar-pcal → Settings 
 
 - **Desempate por idade:** o critério "maior idade" depende de um dado que não é publicado. Empates que dependem dele ficam marcados como **pendentes** e mostram a posição oficial ao lado.
 - **Classificação oficial antiga:** quando um candidato some de uma lista posterior, a classificação oficial de uma lista anterior continua exibida até a próxima publicação que o inclua.
-- **Concurso da PCAL:** ainda não está cadastrado. Quando o edital sair, ele entra como concurso `oficial`, com suas vagas e regras, e é ativado em Configurações.
+- **Concurso da PCAL 2026:** cadastrado pela migration `0002_pcal2026_dados.sql`, gerada a partir de `scripts/oficial/pcal2026/manifesto.json` (edital, vagas, inscritos, provas, regras, cronograma do Anexo I e os 15 documentos publicados até 09/12/2026). Para atualizar com novos documentos, edite o manifesto e rode `pnpm oficial:pcal2026 000N_pcal2026_atualizacao` para gerar uma nova migration. Para importar resultados da PCAL pelo painel, ative-a em **Admin → Configurações → Concurso exibido no site** (a área administrativa trabalha sobre o concurso ativo).

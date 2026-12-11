@@ -18,12 +18,13 @@ import type { CargoSlug, RegrasClassificacao, TipoEtapa, TipoResultado } from ".
 import {
   aplicarImportacao,
   validarRegistros,
+  versoesDeReferencia,
   type AcaoNaoLocalizados,
   type EstadoCandidato,
   type LimitesNotas,
   type RegistroBruto,
 } from "../../packages/shared/src/pipeline"
-import { montarPublicacao, stmtParaSql, type Stmt } from "../../apps/api/src/services/publicar"
+import { montarPublicacao, posicoesDasInstrucoes, stmtParaSql, type PosicoesVersao, type Stmt } from "../../apps/api/src/services/publicar"
 
 interface Manifesto {
   concurso: { id: string; slug: string; nome: string; orgao: string; banca: string }
@@ -97,7 +98,7 @@ out.push(
   `UPDATE concursos SET ativo = 0 WHERE ambiente = 'demonstracao' AND NOT EXISTS (SELECT 1 FROM concursos WHERE ativo = 1 AND ambiente = 'oficial');`,
 )
 push({
-  sql: "INSERT INTO concursos (id, slug, nome, orgao, banca, ambiente, ativo) VALUES (?, ?, ?, ?, ?, 'referencia', CASE WHEN EXISTS (SELECT 1 FROM concursos WHERE ativo = 1) THEN 0 ELSE 1 END)",
+  sql: "INSERT INTO concursos (id, slug, nome, orgao, banca, ambiente, acesso_livre, ativo) VALUES (?, ?, ?, ?, ?, 'referencia', 1, CASE WHEN EXISTS (SELECT 1 FROM concursos WHERE ativo = 1) THEN 0 ELSE 1 END)",
   params: [C, m.concurso.slug, m.concurso.nome, m.concurso.orgao, m.concurso.banca],
 })
 m.cargos.forEach((c, i) => {
@@ -138,7 +139,10 @@ let versaoDados = Math.floor(Date.now() / 1000)
 const exemplos: string[] = []
 for (const cargo of m.cargos) {
   let estado: EstadoCandidato[] = []
-  let anteriores = new Map<string, number | null>()
+  let anteriores: PosicoesVersao = new Map()
+  // Versões já geradas (para a variação por etapa) e as posições de cada uma.
+  const versoesGeradas: { id: string; numero: number; etapaId: string | null }[] = []
+  const posicoesPorVersao = new Map<string, PosicoesVersao>()
   let numero = 0
   m.passos.forEach((passo, idx) => {
     if (!passo.cargos.includes(cargo.slug)) return
@@ -180,6 +184,13 @@ for (const cargo of m.cargos) {
       novoEstado,
       previa,
       posicoesAnteriores: anteriores,
+      posicoesReferencia: (() => {
+        const ref = versoesDeReferencia(versoesGeradas, etapa.id)
+        return {
+          etapaAnterior: ref.etapaAnterior ? posicoesPorVersao.get(ref.etapaAnterior)! : null,
+          primeiraEtapa: ref.primeiraEtapa ? posicoesPorVersao.get(ref.primeiraEtapa)! : null,
+        }
+      })(),
       versaoDadosNova: versaoDados++,
     })
     stmts.forEach(push)
@@ -211,9 +222,9 @@ for (const cargo of m.cargos) {
         `novos=${previa.novos.length} elim=${previa.eliminacoes.length} reint=${previa.reintegracoes.length} concorrendo=${ativos}`,
     )
     estado = novoEstado
-    const snap = stmts.filter((s) => s.sql.includes("INSERT INTO snapshots_classificacao"))
-    anteriores = new Map()
-    for (const s of snap) for (const l of JSON.parse(s.params[1] as string) as { c: string; p: number | null }[]) anteriores.set(l.c, l.p)
+    anteriores = posicoesDasInstrucoes(stmts)
+    versoesGeradas.push({ id: versaoId, numero, etapaId: etapa.id })
+    posicoesPorVersao.set(versaoId, anteriores)
   })
 
   // Inscrições de exemplo para testes locais (arquivo fora do Git; nunca exibidas no site).

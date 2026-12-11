@@ -1,4 +1,4 @@
-import type { CargoSlug, RegrasClassificacao } from "@radar/shared"
+import type { CargoSlug, InfoConcurso, RegrasClassificacao } from "@radar/shared"
 import type { Env } from "../env"
 import { ApiError } from "../lib/http"
 
@@ -15,7 +15,16 @@ export interface CargoCtx {
 }
 
 export interface Contexto {
-  concurso: { id: string; slug: string; nome: string; ambiente: Ambiente }
+  concurso: {
+    id: string
+    slug: string
+    nome: string
+    orgao: string
+    banca: string
+    ambiente: Ambiente
+    acessoLivre: boolean
+    info: InfoConcurso | null
+  }
   cargos: CargoCtx[]
   versaoDados: number
   exibirNomes: boolean
@@ -23,10 +32,12 @@ export interface Contexto {
 }
 
 /**
- * Contexto do concurso ativo. Fica em memória no isolate e é invalidado sempre que
- * `versao_dados` muda (incrementada atomicamente a cada publicação/alteração).
+ * Contexto de um concurso (o da sessão do candidato ou, sem id, o concurso ativo usado pela
+ * administração). Fica em memória no isolate e é invalidado sempre que `versao_dados` muda
+ * (incrementada atomicamente a cada publicação/alteração).
  */
-let cache: { versao: number; ctx: Contexto; verificadoEm: number } | null = null
+const caches = new Map<string, { versao: number; ctx: Contexto; verificadoEm: number }>()
+const ATIVO = "__ativo"
 
 export async function versaoDados(db: D1Database): Promise<number> {
   const r = await db.prepare("SELECT valor FROM configuracoes WHERE chave = 'versao_dados'").first<{ valor: string }>()
@@ -34,10 +45,28 @@ export async function versaoDados(db: D1Database): Promise<number> {
 }
 
 export function invalidarContexto() {
-  cache = null
+  caches.clear()
 }
 
-export async function contexto(env: Env): Promise<Contexto> {
+const COLUNAS_CONCURSO = "id, slug, nome, orgao, banca, ambiente, acesso_livre, info"
+
+export function lerConcurso(r: Record<string, unknown>): Contexto["concurso"] {
+  return {
+    id: r.id as string,
+    slug: r.slug as string,
+    nome: r.nome as string,
+    orgao: r.orgao as string,
+    banca: r.banca as string,
+    ambiente: r.ambiente as Ambiente,
+    acessoLivre: r.acesso_livre === 1 || r.acesso_livre === true,
+    info: r.info ? (JSON.parse(r.info as string) as InfoConcurso) : null,
+  }
+}
+
+/** Contexto do concurso `concursoId` ou, se omitido, do concurso ativo (padrão da administração). */
+export async function contexto(env: Env, concursoId?: string): Promise<Contexto> {
+  const chave = concursoId ?? ATIVO
+  const cache = caches.get(chave)
   // Revalida no máximo a cada 5 s por isolate — uma consulta mínima por chave primária.
   if (cache && Date.now() - cache.verificadoEm < 5000) return cache.ctx
   const versao = await versaoDados(env.DB)
@@ -45,8 +74,14 @@ export async function contexto(env: Env): Promise<Contexto> {
     cache.verificadoEm = Date.now()
     return cache.ctx
   }
-  const concurso = await env.DB.prepare("SELECT id, slug, nome, ambiente FROM concursos WHERE ativo = 1 LIMIT 1").first<Contexto["concurso"]>()
-  if (!concurso) throw new ApiError(503, "Nenhum concurso configurado. Execute as migrations e o seed.", "sem_concurso")
+  const row = concursoId
+    ? await env.DB.prepare(`SELECT ${COLUNAS_CONCURSO} FROM concursos WHERE id = ?`).bind(concursoId).first<Record<string, unknown>>()
+    : await env.DB.prepare(`SELECT ${COLUNAS_CONCURSO} FROM concursos WHERE ativo = 1 LIMIT 1`).first<Record<string, unknown>>()
+  if (!row) {
+    if (concursoId) throw new ApiError(404, "Concurso não encontrado.", "concurso")
+    throw new ApiError(503, "Nenhum concurso configurado. Execute as migrations e o seed.", "sem_concurso")
+  }
+  const concurso = lerConcurso(row)
   const cargosRows = await env.DB.prepare(
     `SELECT c.id, c.slug, c.nome, c.nota_objetiva_max, c.nota_discursiva_max,
             (SELECT regras FROM regras_classificacao r WHERE r.cargo_id = c.id ORDER BY r.criado_em DESC, r.rowid DESC LIMIT 1) AS regras,
@@ -84,7 +119,7 @@ export async function contexto(env: Env): Promise<Contexto> {
         : null,
     })),
   }
-  cache = { versao, ctx, verificadoEm: Date.now() }
+  caches.set(chave, { versao, ctx, verificadoEm: Date.now() })
   return ctx
 }
 

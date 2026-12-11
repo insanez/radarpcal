@@ -1,7 +1,7 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query"
 import type { CargoSlug } from "@radar/shared"
 import { api } from "@/lib/api"
-import type { Comparacao, Estatisticas, Etapa, Evolucao, Painel, Publicacao, RankingResposta } from "./types"
+import type { Comparacao, Estatisticas, Etapa, Evolucao, Painel, Publicacao, RankingResposta, VisaoGeral } from "./types"
 
 /** Dados mudam apenas quando uma nova versão é publicada: cache longo, sem polling. */
 const LONGO = 10 * 60_000
@@ -9,6 +9,12 @@ const LONGO = 10 * 60_000
 export const painelQuery = queryOptions({
   queryKey: ["painel"],
   queryFn: ({ signal }) => api<Painel>("/painel", { signal }),
+  staleTime: LONGO,
+})
+
+export const visaoGeralQuery = queryOptions({
+  queryKey: ["visao-geral"],
+  queryFn: ({ signal }) => api<VisaoGeral>("/concurso", { signal }),
   staleTime: LONGO,
 })
 
@@ -22,8 +28,10 @@ export interface RankingParams {
   notaMax?: string
   posMin?: number
   posMax?: number
-  ordem: "posicao" | "nota" | "evolucao" | "objetiva" | "discursiva"
+  ordem: "posicao" | "nota" | "evolucao" | "objetiva" | "discursiva" | "redacao" | "etapa" | "inicio"
   direcao?: "asc" | "desc"
+  /** Só os candidatos da cota, com posições dentro dela. */
+  cota?: "negros" | "pcd"
 }
 
 export const rankingQuery = (p: RankingParams) =>

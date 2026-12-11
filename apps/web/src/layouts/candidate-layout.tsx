@@ -22,19 +22,21 @@ import { useVisita } from "@/hooks/use-visita"
 import { formatDate } from "@/lib/format"
 import { AppSidebar } from "./app-sidebar"
 import { MobileNavigation } from "./mobile-navigation"
-import { CANDIDATE_NAV, PAGE_TITLES } from "./nav"
+import { PAGE_TITLES, navCandidato } from "./nav"
 
 export function CandidateLayout() {
   const { data: sessao } = useSuspenseQuery(sessaoQuery)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const logout = useLogout()
   useVisita(pathname)
-  const title = PAGE_TITLES[pathname] ?? "Radar PCAL"
+  const title = PAGE_TITLES[pathname] ?? "Radar Policial"
   if (!sessao) return null
+  const nav = navCandidato(sessao.visitante)
+  const cand = sessao.candidato
 
   return (
     <SidebarProvider>
-      <AppSidebar items={CANDIDATE_NAV} groupLabel="Área do candidato" onLogout={() => logout.mutate()} />
+      <AppSidebar items={nav} groupLabel={sessao.concurso.nome} onLogout={() => logout.mutate()} />
       <SidebarInset className="min-w-0">
         {sessao.concurso.ambiente !== "oficial" && <DemoBanner ambiente={sessao.concurso.ambiente} />}
         <header className="bg-background/90 supports-[backdrop-filter]:bg-background/75 sticky top-0 z-30 flex h-14 items-center gap-2 border-b px-3 backdrop-blur md:px-4">
@@ -42,7 +44,10 @@ export function CandidateLayout() {
           <SidebarTrigger className="hidden md:inline-flex" />
           <Separator orientation="vertical" className="mx-1 hidden h-5 md:block" />
           <p className="min-w-0 truncate text-sm font-semibold md:text-base">{title}</p>
-          <Badge variant="secondary" className="ml-1 shrink-0">
+          <Badge variant="outline" className="ml-1 hidden shrink-0 sm:inline-flex">
+            {sessao.concurso.nome}
+          </Badge>
+          <Badge variant="secondary" className="shrink-0">
             {sessao.cargoNome}
           </Badge>
           <div className="ml-auto flex items-center gap-1">
@@ -50,21 +55,27 @@ export function CandidateLayout() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="max-w-[200px] gap-2 px-2" aria-label="Informações da sessão">
                   <UserRoundIcon className="text-muted-foreground" />
-                  <span className="hidden truncate text-sm sm:inline">{sessao.candidato.nome.split(" ")[0]}</span>
-                  <span className="text-muted-foreground hidden font-mono text-xs lg:inline">{sessao.candidato.inscricaoMascarada}</span>
+                  <span className="hidden truncate text-sm sm:inline">{cand ? cand.nome.split(" ")[0] : "Visitante"}</span>
+                  {cand && <span className="text-muted-foreground hidden font-mono text-xs lg:inline">{cand.inscricaoMascarada}</span>}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64">
                 <DropdownMenuLabel className="grid gap-0.5">
-                  <span className="truncate">{sessao.candidato.nome}</span>
+                  <span className="truncate">{cand ? cand.nome : "Visitante (sem inscrição)"}</span>
                   <span className="text-muted-foreground text-xs font-normal">
-                    {sessao.cargoNome} · inscrição <span className="font-mono">{sessao.candidato.inscricaoMascarada}</span>
+                    {sessao.concurso.nome} · {sessao.cargoNome}
+                    {cand && (
+                      <>
+                        {" "}
+                        · inscrição <span className="font-mono">{cand.inscricaoMascarada}</span>
+                      </>
+                    )}
                   </span>
                   <span className="text-muted-foreground text-xs font-normal">Sessão válida até {formatDate(sessao.expiraEm)}</span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => logout.mutate()}>
-                  <RefreshCcwIcon /> Trocar inscrição
+                  <RefreshCcwIcon /> {cand ? "Trocar concurso ou inscrição" : "Trocar concurso ou informar inscrição"}
                 </DropdownMenuItem>
                 <DropdownMenuItem variant="destructive" onSelect={() => logout.mutate()}>
                   <LogOutIcon /> Sair
@@ -77,7 +88,7 @@ export function CandidateLayout() {
         <main id="conteudo" className="mx-auto w-full max-w-[1400px] flex-1 animate-fade-in p-3 pb-24 sm:p-4 md:p-6 md:pb-8">
           <Outlet />
         </main>
-        <MobileNavigation items={CANDIDATE_NAV} onLogout={() => logout.mutate()} />
+        <MobileNavigation items={nav} onLogout={() => logout.mutate()} />
       </SidebarInset>
     </SidebarProvider>
   )

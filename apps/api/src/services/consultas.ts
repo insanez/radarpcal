@@ -18,24 +18,58 @@ export interface FiltrosRanking {
   notaMax?: number
   posMin?: number
   posMax?: number
-  ordem: "posicao" | "nota" | "evolucao" | "objetiva" | "discursiva"
+  ordem: "posicao" | "nota" | "evolucao" | "objetiva" | "discursiva" | "redacao" | "etapa" | "inicio"
   direcao: "asc" | "desc"
+  /** Só os candidatos da cota, com posição e variações dentro dela. */
+  cota?: CotaRanking
 }
 
-const ORDENS: Record<FiltrosRanking["ordem"], { asc: string; desc: string }> = {
-  posicao: { asc: "s.posicao IS NULL, s.posicao ASC, s.nota_total DESC", desc: "s.posicao IS NULL, s.posicao DESC" },
-  nota: { desc: "s.nota_total IS NULL, s.nota_total DESC, s.posicao", asc: "s.nota_total IS NULL, s.nota_total ASC, s.posicao DESC" },
-  evolucao: {
-    desc: "(s.posicao_anterior - s.posicao) IS NULL, (s.posicao_anterior - s.posicao) DESC, s.posicao",
-    asc: "(s.posicao_anterior - s.posicao) IS NULL, (s.posicao_anterior - s.posicao) ASC, s.posicao",
-  },
-  objetiva: { desc: "s.nota_objetiva IS NULL, s.nota_objetiva DESC, s.posicao", asc: "s.nota_objetiva IS NULL, s.nota_objetiva ASC, s.posicao" },
-  discursiva: { desc: "s.nota_discursiva IS NULL, s.nota_discursiva DESC, s.posicao", asc: "s.nota_discursiva IS NULL, s.nota_discursiva ASC, s.posicao" },
+/** Lista exibida: geral ou só os candidatos de uma cota, com as posições dentro dela. */
+export type CotaRanking = "negros" | "pcd"
+
+/** Colunas do snapshot usadas para posição e variações, na lista geral ou dentro da cota. */
+function colunas(cota: CotaRanking | undefined) {
+  const sufixo = cota ? `_${cota}` : ""
+  return {
+    posicao: cota ? `s.posicao_${cota}` : "s.posicao",
+    anterior: `s.posicao_anterior${sufixo}`,
+    objetiva: `s.posicao_objetiva${sufixo}`,
+    etapa: `s.posicao_etapa_anterior${sufixo}`,
+    inicio: `s.posicao_primeira_etapa${sufixo}`,
+  }
+}
+
+function ordenacao(f: FiltrosRanking): string {
+  const k = colunas(f.cota)
+  const p = k.posicao
+  const ganho = (ref: string) => ({
+    desc: `(${ref} - ${p}) IS NULL, (${ref} - ${p}) DESC, ${p}`,
+    asc: `(${ref} - ${p}) IS NULL, (${ref} - ${p}) ASC, ${p}`,
+  })
+  const ordens: Record<FiltrosRanking["ordem"], { asc: string; desc: string }> = {
+    posicao: { asc: `${p} IS NULL, ${p} ASC, s.nota_total DESC`, desc: `${p} IS NULL, ${p} DESC` },
+    nota: { desc: `s.nota_total IS NULL, s.nota_total DESC, ${p}`, asc: `s.nota_total IS NULL, s.nota_total ASC, ${p} DESC` },
+    evolucao: ganho(k.anterior),
+    objetiva: { desc: `s.nota_objetiva IS NULL, s.nota_objetiva DESC, ${p}`, asc: `s.nota_objetiva IS NULL, s.nota_objetiva ASC, ${p}` },
+    discursiva: { desc: `s.nota_discursiva IS NULL, s.nota_discursiva DESC, ${p}`, asc: `s.nota_discursiva IS NULL, s.nota_discursiva ASC, ${p}` },
+    etapa: ganho(k.etapa),
+    inicio: ganho(k.inicio),
+    redacao: ganho(k.objetiva),
+  }
+  // Desempate final estável (mesma ordem em todas as páginas).
+  return `${ordens[f.ordem][f.direcao]}, s.candidato_id`
 }
 
 function where(versaoId: string, f: FiltrosRanking) {
   const conds = ["s.versao_id = ?"]
   const params: unknown[] = [versaoId]
+  const pos = colunas(f.cota).posicao
+  if (f.cota) {
+    // Quem concorre na cota tem posição nela; quem está fora da concorrência (eliminado, ausente…)
+    // aparece pela marcação de modalidade do cadastro, sem posição.
+    conds.push(`(${pos} IS NOT NULL OR (s.posicao IS NULL AND (';' || c.modalidades || ';') LIKE ?))`)
+    params.push(`%;${f.cota};%`)
+  }
   if (f.busca) {
     const termo = normalizarNome(f.busca).replace(/[\\%_]/g, (m) => `\\${m}`)
     if (termo) {
@@ -49,16 +83,28 @@ function where(versaoId: string, f: FiltrosRanking) {
   }
   if (f.notaMin !== undefined) conds.push("s.nota_total >= ?"), params.push(f.notaMin)
   if (f.notaMax !== undefined) conds.push("s.nota_total <= ?"), params.push(f.notaMax)
-  if (f.posMin !== undefined) conds.push("s.posicao >= ?"), params.push(f.posMin)
-  if (f.posMax !== undefined) conds.push("s.posicao <= ?"), params.push(f.posMax)
+  if (f.posMin !== undefined) conds.push(`${pos} >= ?`), params.push(f.posMin)
+  if (f.posMax !== undefined) conds.push(`${pos} <= ?`), params.push(f.posMax)
   return { sql: conds.join(" AND "), params }
 }
 
 export interface LinhaRanking {
+  /** Posição na lista exibida: geral ou, no ranking por cota, dentro da cota. */
   posicao: number | null
+  /** Posição na classificação geral (igual a `posicao` fora do ranking por cota). */
+  posicaoGeral: number | null
   posicaoAnterior: number | null
+  /** Classificação publicada pela banca (na lista de PcD, a numeração própria dessa lista). */
   posicaoOficial: number | null
   evolucao: number | null
+  /** Posição considerando só a prova objetiva (mesmo grupo de classificados). */
+  posicaoObjetiva: number | null
+  /** Posições ganhas (+) ou perdidas (−) com a discursiva: posicaoObjetiva − posicao. */
+  ganhoRedacao: number | null
+  /** Posições ganhas (+) ou perdidas (−) desde a última lista da etapa anterior. */
+  variacaoEtapa: number | null
+  /** Posições ganhas (+) ou perdidas (−) desde a última lista da primeira etapa. */
+  variacaoInicio: number | null
   nome: string
   inscricao: string // sempre mascarada
   notaObjetiva: number | null
@@ -79,40 +125,55 @@ function nomeExibido(ctx: Contexto, nome: string, inscricao: string, anonimizado
   return nome
 }
 
-export async function ranking(env: Env, f: FiltrosRanking, candidatoId: string) {
-  const ctx = await contexto(env)
+export async function ranking(env: Env, concursoId: string, f: FiltrosRanking, candidatoId: string | null) {
+  const ctx = await contexto(env, concursoId)
   const cargo = cargoPorSlug(ctx, f.cargo)
   const versao = cargo.versaoAtiva
-  if (!versao) return { linhas: [], total: 0, pagina: 1, porPagina: f.porPagina, versao: null, cortes: null }
+  if (!versao) return { linhas: [], total: 0, pagina: 1, porPagina: f.porPagina, versao: null, cortes: null, comparaRedacao: false, comparaEtapa: false, comparaInicio: false, cota: f.cota ?? null }
 
   // Cache compartilhado por versão + filtros. Só é consultado DEPOIS da validação da sessão
   // (middleware), e a marcação da linha própria é feita após a leitura do cache.
   const chave = new Request(`https://cache.radar.internal/ranking/${ctx.versaoDados}/${versao.id}?${new URLSearchParams(serializar(f))}`)
   const cache = typeof caches !== "undefined" ? caches.default : null
-  let corpo: { linhas: LinhaComId[]; total: number } | null = null
+  let corpo: { linhas: LinhaComId[]; total: number; comparaRedacao: boolean; comparaEtapa: boolean; comparaInicio: boolean } | null = null
   const hit = await cache?.match(chave)
   if (hit) corpo = await hit.json()
 
   if (!corpo) {
     const w = where(versao.id, f)
+    const k = colunas(f.cota)
+    const oficial = f.cota === "pcd" ? "s.posicao_oficial_pcd" : f.cota ? "NULL" : "s.posicao_oficial"
     const offset = (f.pagina - 1) * f.porPagina
-    const [total, linhas] = await env.DB.batch([
+    // Colunas fixas (sem entrada do usuário): `colunas` só monta nomes a partir do enum validado.
+    const existe = (coluna: string) => `EXISTS (SELECT 1 FROM snapshots_classificacao s WHERE s.versao_id = ?1 AND ${coluna} IS NOT NULL)`
+    const [total, redacao, linhas] = await env.DB.batch([
       env.DB.prepare(`SELECT count(*) AS n FROM snapshots_classificacao s JOIN candidatos c ON c.id = s.candidato_id WHERE ${w.sql}`).bind(...w.params),
+      env.DB.prepare(`SELECT ${existe(k.objetiva)} AS r, ${existe(k.etapa)} AS e, ${existe(k.inicio)} AS i`).bind(versao.id),
       env.DB.prepare(
-        `SELECT s.candidato_id, s.posicao, s.posicao_anterior, s.posicao_oficial, s.nota_objetiva, s.nota_discursiva, s.nota_total, s.situacao, s.zona,
+        `SELECT s.candidato_id, ${k.posicao} AS posicao, s.posicao AS posicao_geral, ${k.anterior} AS posicao_anterior, ${k.objetiva} AS posicao_objetiva,
+                ${k.etapa} AS posicao_etapa_anterior, ${k.inicio} AS posicao_primeira_etapa, ${oficial} AS posicao_oficial,
+                s.nota_objetiva, s.nota_discursiva, s.nota_total, s.situacao, s.zona,
                 s.zona_modalidade, s.empate_pendente, c.nome, c.inscricao, c.modalidades, c.anonimizado
            FROM snapshots_classificacao s JOIN candidatos c ON c.id = s.candidato_id
-          WHERE ${w.sql} ORDER BY ${ORDENS[f.ordem][f.direcao]} LIMIT ? OFFSET ?`,
+          WHERE ${w.sql} ORDER BY ${ordenacao(f)} LIMIT ? OFFSET ?`,
       ).bind(...w.params, f.porPagina, offset),
     ])
     corpo = {
       total: (total!.results[0] as { n: number }).n,
+      comparaRedacao: (redacao!.results[0] as { r: number }).r === 1,
+      comparaEtapa: (redacao!.results[0] as { e: number }).e === 1,
+      comparaInicio: (redacao!.results[0] as { i: number }).i === 1,
       linhas: (linhas!.results as Record<string, unknown>[]).map((r) => ({
         _id: r.candidato_id as string,
         posicao: r.posicao as number | null,
+        posicaoGeral: r.posicao_geral as number | null,
         posicaoAnterior: r.posicao_anterior as number | null,
         posicaoOficial: r.posicao_oficial as number | null,
         evolucao: r.posicao !== null && r.posicao_anterior !== null ? (r.posicao_anterior as number) - (r.posicao as number) : null,
+        posicaoObjetiva: r.posicao_objetiva as number | null,
+        ganhoRedacao: r.posicao !== null && r.posicao_objetiva !== null ? (r.posicao_objetiva as number) - (r.posicao as number) : null,
+        variacaoEtapa: r.posicao !== null && r.posicao_etapa_anterior !== null ? (r.posicao_etapa_anterior as number) - (r.posicao as number) : null,
+        variacaoInicio: r.posicao !== null && r.posicao_primeira_etapa !== null ? (r.posicao_primeira_etapa as number) - (r.posicao as number) : null,
         nome: nomeExibido(ctx, r.nome as string, r.inscricao as string, r.anonimizado === 1),
         inscricao: mascararInscricao(r.inscricao as string),
         notaObjetiva: r.nota_objetiva as number | null,
@@ -132,10 +193,14 @@ export async function ranking(env: Env, f: FiltrosRanking, candidatoId: string) 
   }
 
   return {
-    linhas: corpo.linhas.map(({ _id, ...l }) => ({ ...l, propria: _id === candidatoId })),
+    linhas: corpo.linhas.map(({ _id, ...l }) => ({ ...l, propria: candidatoId !== null && _id === candidatoId })),
     total: corpo.total,
+    comparaRedacao: corpo.comparaRedacao ?? false,
+    comparaEtapa: corpo.comparaEtapa ?? false,
+    comparaInicio: corpo.comparaInicio ?? false,
     pagina: f.pagina,
     porPagina: f.porPagina,
+    cota: f.cota ?? null,
     versao: { numero: versao.numero, descricao: versao.descricao, publicadaEm: versao.publicadaEm },
     regras: cargo.regras ? { vagas: cargo.regras.vagas, cadastroReserva: cargo.regras.cadastroReserva } : null,
   }
@@ -148,13 +213,13 @@ function serializar(f: FiltrosRanking): Record<string, string> {
 }
 
 /** Página em que o candidato aparece com os filtros/ordem informados. */
-export async function minhaPagina(env: Env, f: FiltrosRanking, candidatoId: string): Promise<{ pagina: number; linha: number } | null> {
-  const ctx = await contexto(env)
+export async function minhaPagina(env: Env, concursoId: string, f: FiltrosRanking, candidatoId: string): Promise<{ pagina: number; linha: number } | null> {
+  const ctx = await contexto(env, concursoId)
   const cargo = cargoPorSlug(ctx, f.cargo)
   if (!cargo.versaoAtiva) return null
   const w = where(cargo.versaoAtiva.id, f)
   const r = await env.DB.prepare(
-    `SELECT rn FROM (SELECT s.candidato_id, ROW_NUMBER() OVER (ORDER BY ${ORDENS[f.ordem][f.direcao]}) AS rn
+    `SELECT rn FROM (SELECT s.candidato_id, ROW_NUMBER() OVER (ORDER BY ${ordenacao(f)}) AS rn
                        FROM snapshots_classificacao s JOIN candidatos c ON c.id = s.candidato_id WHERE ${w.sql})
       WHERE candidato_id = ?`,
   )
@@ -220,16 +285,16 @@ export function etapaAtualEProxima(etapas: EtapaDTO[]) {
   return { atual, proxima }
 }
 
-export async function cronograma(env: Env, cargoSlug: CargoSlug) {
-  const ctx = await contexto(env)
+export async function cronograma(env: Env, concursoId: string, cargoSlug: CargoSlug) {
+  const ctx = await contexto(env, concursoId)
   const cargo = cargoPorSlug(ctx, cargoSlug)
   const etapas = await etapasDoCargo(env, ctx, cargo)
   const { atual, proxima } = etapaAtualEProxima(etapas)
   return { etapas, atualId: atual?.id ?? null, proximaId: proxima?.id ?? null }
 }
 
-export async function painel(env: Env, candidatoId: string) {
-  const ctx = await contexto(env)
+export async function painel(env: Env, concursoId: string, candidatoId: string) {
+  const ctx = await contexto(env, concursoId)
   const cand = await env.DB.prepare("SELECT id, cargo_id, nome, inscricao, modalidades, situacao, anonimizado FROM candidatos WHERE id = ?")
     .bind(candidatoId)
     .first<{ id: string; cargo_id: string; nome: string; inscricao: string; modalidades: string; situacao: Situacao; anonimizado: number }>()
@@ -303,8 +368,8 @@ export async function painel(env: Env, candidatoId: string) {
   }
 }
 
-export async function evolucao(env: Env, candidatoId: string) {
-  const ctx = await contexto(env)
+export async function evolucao(env: Env, concursoId: string, candidatoId: string) {
+  const ctx = await contexto(env, concursoId)
   const cand = await env.DB.prepare("SELECT cargo_id FROM candidatos WHERE id = ?").bind(candidatoId).first<{ cargo_id: string }>()
   if (!cand) throw naoEncontrado()
   const cargo = cargoPorId(ctx, cand.cargo_id)
@@ -360,8 +425,8 @@ export async function evolucao(env: Env, candidatoId: string) {
   }
 }
 
-export async function estatisticas(env: Env, cargoSlug: CargoSlug) {
-  const ctx = await contexto(env)
+export async function estatisticas(env: Env, concursoId: string, cargoSlug: CargoSlug) {
+  const ctx = await contexto(env, concursoId)
   const cargo = cargoPorSlug(ctx, cargoSlug)
   const hist = ateAtiva(await historicoEstatisticas(env, cargo.id), cargo.versaoAtiva?.numero)
   const atual = hist.at(-1)?.dados ?? null
@@ -414,8 +479,8 @@ export async function estatisticas(env: Env, cargoSlug: CargoSlug) {
   }
 }
 
-export async function publicacoes(env: Env, f: { busca?: string; categoria?: string; etapa?: string; de?: string; ate?: string; cargo?: CargoSlug }) {
-  const ctx = await contexto(env)
+export async function publicacoes(env: Env, concursoId: string, f: { busca?: string; categoria?: string; etapa?: string; de?: string; ate?: string; cargo?: CargoSlug }) {
+  const ctx = await contexto(env, concursoId)
   const conds = ["p.concurso_id = ?"]
   const params: unknown[] = [ctx.concurso.id]
   if (f.busca) {
@@ -454,8 +519,8 @@ export async function publicacoes(env: Env, f: { busca?: string; categoria?: str
 }
 
 /** Compara dois snapshots históricos do ranking (para o candidato e no agregado). */
-export async function compararVersoes(env: Env, candidatoId: string, a: number, b: number) {
-  const ctx = await contexto(env)
+export async function compararVersoes(env: Env, concursoId: string, candidatoId: string, a: number, b: number) {
+  const ctx = await contexto(env, concursoId)
   const cand = await env.DB.prepare("SELECT cargo_id FROM candidatos WHERE id = ?").bind(candidatoId).first<{ cargo_id: string }>()
   if (!cand) throw naoEncontrado()
   const cargo = cargoPorId(ctx, cand.cargo_id)
@@ -494,8 +559,8 @@ export async function compararVersoes(env: Env, candidatoId: string, a: number, 
   return { a: resumo(va), b: resumo(vb), movimentacao: mov }
 }
 
-export async function listaVersoes(env: Env, candidatoId: string) {
-  const ctx = await contexto(env)
+export async function listaVersoes(env: Env, concursoId: string, candidatoId: string) {
+  const ctx = await contexto(env, concursoId)
   const cand = await env.DB.prepare("SELECT cargo_id FROM candidatos WHERE id = ?").bind(candidatoId).first<{ cargo_id: string }>()
   if (!cand) throw naoEncontrado()
   const cargo = cargoPorId(ctx, cand.cargo_id)
@@ -503,4 +568,45 @@ export async function listaVersoes(env: Env, candidatoId: string) {
     .bind(cargo.id, cargo.versaoAtiva?.numero ?? 0)
     .all<{ numero: number; descricao: string; publicada_em: string }>()
   return r.results
+}
+
+/**
+ * Visão geral do concurso da sessão: dados do edital (vagas, inscritos, provas, regras e
+ * cronograma previsto) e situação dos resultados por cargo. Disponível também para visitantes
+ * e antes de qualquer resultado importado: o que não foi publicado vem como null.
+ */
+export async function visaoGeral(env: Env, concursoId: string) {
+  const ctx = await contexto(env, concursoId)
+  const pubs = await env.DB.prepare("SELECT id, titulo, url, data FROM publicacoes WHERE concurso_id = ?")
+    .bind(ctx.concurso.id)
+    .all<{ id: string; titulo: string; url: string | null; data: string }>()
+  const cargos = await Promise.all(
+    ctx.cargos.map(async (cargo) => {
+      const etapas = await etapasDoCargo(env, ctx, cargo)
+      const { atual, proxima } = etapaAtualEProxima(etapas)
+      const stats = cargo.versaoAtiva ? await estatisticasVersao(env, cargo.versaoAtiva.id) : null
+      return {
+        slug: cargo.slug,
+        nome: cargo.nome,
+        vagas: cargo.regras ? { vagas: cargo.regras.vagas, cadastroReserva: cargo.regras.cadastroReserva } : null,
+        versaoAtiva: cargo.versaoAtiva ? { numero: cargo.versaoAtiva.numero, descricao: cargo.versaoAtiva.descricao, publicadaEm: cargo.versaoAtiva.publicadaEm } : null,
+        concorrendo: stats?.concorrendo ?? null,
+        etapaAtual: atual ? { nome: atual.nome, status: atual.status, dataResultadoPrevista: atual.dataResultadoPrevista } : null,
+        proximaEtapa: proxima ? { nome: proxima.nome, dataInicio: proxima.dataInicio } : null,
+      }
+    }),
+  )
+  return {
+    concurso: {
+      slug: ctx.concurso.slug,
+      nome: ctx.concurso.nome,
+      orgao: ctx.concurso.orgao,
+      banca: ctx.concurso.banca,
+      ambiente: ctx.concurso.ambiente,
+    },
+    info: ctx.concurso.info,
+    temResultados: ctx.cargos.some((c) => c.versaoAtiva !== null),
+    cargos,
+    publicacoes: Object.fromEntries(pubs.results.map((p) => [p.id, p])),
+  }
 }

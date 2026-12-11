@@ -14,7 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { painelQuery } from "@/features/candidato/queries"
+import { painelQuery, visaoGeralQuery } from "@/features/candidato/queries"
+import { sessaoQuery } from "@/features/sessao/queries"
 import { formatInt, formatPct } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -24,8 +25,11 @@ export const Route = createFileRoute("/_app/simulador")({
 
 /** Tudo é calculado no navegador. Nada digitado aqui é enviado ao servidor ou salvo. */
 function Page() {
-  const { data: painel } = useQuery(painelQuery)
-  const vagas = painel?.vagas
+  const { data: sessao } = useQuery(sessaoQuery)
+  // Visitantes não têm painel pessoal: as vagas vêm da visão geral do concurso.
+  const { data: painel } = useQuery({ ...painelQuery, enabled: sessao?.visitante === false })
+  const { data: geral } = useQuery({ ...visaoGeralQuery, enabled: sessao?.visitante === true })
+  const vagas = painel?.vagas ?? geral?.cargos.find((c) => c.slug === sessao?.cargo)?.vagas
   const limites = useMemo(() => {
     const l: { id: string; label: string; valor: number }[] = []
     if (vagas) {

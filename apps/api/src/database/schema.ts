@@ -28,6 +28,18 @@ export const concursos = sqliteTable("concursos", {
    */
   ambiente: text("ambiente", { enum: ["demonstracao", "referencia", "oficial"] }).notNull(),
   ativo: integer("ativo", { mode: "boolean" }).notNull().default(false),
+  /**
+   * Dados gerais extraídos dos documentos oficiais (vagas, inscritos, provas, cronograma do edital),
+   * exibidos na página pública do concurso mesmo antes de existir resultado. JSON de `InfoConcurso`
+   * (packages/shared/src/concurso.ts). Cada informação cita a publicação de origem.
+   */
+  info: text("info", { mode: "json" }),
+  /**
+   * Permite entrar no concurso sem número de inscrição (modo visitante: ranking, estatísticas,
+   * cronograma e publicações, sem painel pessoal). Concursos sem nenhum candidato importado
+   * também aceitam visitantes, para mostrar os dados do edital antes dos resultados.
+   */
+  acessoLivre: integer("acesso_livre", { mode: "boolean" }).notNull().default(false),
   criadoEm: criadoEm(),
 })
 
@@ -209,6 +221,21 @@ export const snapshotsClassificacao = sqliteTable(
     candidatoId: text("candidato_id").notNull().references(() => candidatos.id, { onDelete: "cascade" }),
     posicao: integer("posicao"),
     posicaoAnterior: integer("posicao_anterior"),
+    /** Posição considerando só a prova objetiva (mesmo grupo de classificados); null sem discursiva. */
+    posicaoObjetiva: integer("posicao_objetiva"),
+    /** Posição na última lista da etapa anterior (ver versoesDeReferencia). */
+    posicaoEtapaAnterior: integer("posicao_etapa_anterior"),
+    /** Posição na última lista da primeira etapa do concurso. */
+    posicaoPrimeiraEtapa: integer("posicao_primeira_etapa"),
+    // Os mesmos campos dentro de cada lista reservada (posições na cota), para o ranking filtrado por cota.
+    posicaoAnteriorNegros: integer("posicao_anterior_negros"),
+    posicaoObjetivaNegros: integer("posicao_objetiva_negros"),
+    posicaoEtapaAnteriorNegros: integer("posicao_etapa_anterior_negros"),
+    posicaoPrimeiraEtapaNegros: integer("posicao_primeira_etapa_negros"),
+    posicaoAnteriorPcd: integer("posicao_anterior_pcd"),
+    posicaoObjetivaPcd: integer("posicao_objetiva_pcd"),
+    posicaoEtapaAnteriorPcd: integer("posicao_etapa_anterior_pcd"),
+    posicaoPrimeiraEtapaPcd: integer("posicao_primeira_etapa_pcd"),
     posicaoOficial: integer("posicao_oficial"),
     posicaoOficialPcd: integer("posicao_oficial_pcd"),
     posicaoNegros: integer("posicao_negros"),
@@ -226,6 +253,8 @@ export const snapshotsClassificacao = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.versaoId, t.candidatoId] }),
     index("snap_versao_posicao_idx").on(t.versaoId, t.posicao),
+    index("snap_versao_negros_idx").on(t.versaoId, t.posicaoNegros),
+    index("snap_versao_pcd_idx").on(t.versaoId, t.posicaoPcd),
     index("snap_versao_total_idx").on(t.versaoId, t.notaTotal),
     index("snap_versao_situacao_idx").on(t.versaoId, t.situacao),
     index("snap_candidato_idx").on(t.candidatoId),
@@ -244,7 +273,9 @@ export const sessoes = sqliteTable(
   {
     /** SHA-256 do token; o token em si só existe no cookie do usuário. */
     id: text("id").primaryKey(),
-    candidatoId: text("candidato_id").notNull().references(() => candidatos.id, { onDelete: "cascade" }),
+    /** NULL = visitante (entrou sem inscrição num concurso que permite acesso livre). */
+    candidatoId: text("candidato_id").references(() => candidatos.id, { onDelete: "cascade" }),
+    /** O cargo define o concurso da sessão: o acesso fica restrito a ele. */
     cargoId: text("cargo_id").notNull().references(() => cargos.id),
     criadaEm: text("criada_em").notNull().default(agora),
     expiraEm: text("expira_em").notNull(),
@@ -300,7 +331,33 @@ export const administradores = sqliteTable("administradores", {
   ativo: integer("ativo", { mode: "boolean" }).notNull().default(true),
   criadoEm: criadoEm(),
   ultimoAcessoEm: text("ultimo_acesso_em"),
+  /** Login próprio (alternativa ao Cloudflare Access): PBKDF2-SHA256 da senha. */
+  senhaHash: text("senha_hash"),
+  /** Segredo TOTP (base32) do aplicativo autenticador. */
+  totpSegredo: text("totp_segredo"),
+  /** Último passo TOTP aceito, para impedir reutilização do mesmo código. */
+  totpUltimoPasso: integer("totp_ultimo_passo"),
+  falhasLogin: integer("falhas_login").notNull().default(0),
+  bloqueadoAte: text("bloqueado_ate"),
+  /** Convite de primeiro acesso / redefinição: SHA-256 do token, validade e segredo TOTP pendente. */
+  conviteHash: text("convite_hash").unique(),
+  conviteExpiraEm: text("convite_expira_em"),
+  conviteTotp: text("convite_totp"),
 })
+
+export const sessoesAdmin = sqliteTable(
+  "sessoes_admin",
+  {
+    id: text("id").primaryKey(),
+    adminId: text("admin_id")
+      .notNull()
+      .references(() => administradores.id, { onDelete: "cascade" }),
+    criadaEm: text("criada_em").notNull().default(agora),
+    expiraEm: text("expira_em").notNull(),
+    revogadaEm: text("revogada_em"),
+  },
+  (t) => [index("sessoes_admin_admin_idx").on(t.adminId), index("sessoes_admin_expira_idx").on(t.expiraEm)],
+)
 
 export const logsAuditoria = sqliteTable(
   "logs_auditoria",

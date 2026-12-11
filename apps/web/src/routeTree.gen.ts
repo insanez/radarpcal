@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as AppConcursoRouteImport } from './routes/_app/concurso'
 import { Route as AppCronogramaRouteImport } from './routes/_app/cronograma'
 import { Route as AppEstatisticasRouteImport } from './routes/_app/estatisticas'
 import { Route as AppEvolucaoRouteImport } from './routes/_app/evolucao'
@@ -28,6 +29,8 @@ import { Route as AdminHistoricoRouteImport } from './routes/admin/historico'
 import { Route as AdminImportacaoRouteImport } from './routes/admin/importacao'
 import { Route as AdminMetricasRouteImport } from './routes/admin/metricas'
 import { Route as AdminPublicacoesRouteImport } from './routes/admin/publicacoes'
+import { Route as AdminConfigurarRouteImport } from './routes/admin_.configurar'
+import { Route as AdminEntrarRouteImport } from './routes/admin_.entrar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -47,6 +50,11 @@ const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppConcursoRoute = AppConcursoRouteImport.update({
+  id: '/concurso',
+  path: '/concurso',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppCronogramaRoute = AppCronogramaRouteImport.update({
   id: '/cronograma',
@@ -123,11 +131,22 @@ const AdminPublicacoesRoute = AdminPublicacoesRouteImport.update({
   path: '/publicacoes',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminConfigurarRoute = AdminConfigurarRouteImport.update({
+  id: '/admin_/configurar',
+  path: '/admin/configurar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminEntrarRoute = AdminEntrarRouteImport.update({
+  id: '/admin_/entrar',
+  path: '/admin/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/privacidade': typeof PrivacidadeRoute
+  '/concurso': typeof AppConcursoRoute
   '/cronograma': typeof AppCronogramaRoute
   '/estatisticas': typeof AppEstatisticasRoute
   '/evolucao': typeof AppEvolucaoRoute
@@ -142,11 +161,14 @@ export interface FileRoutesByFullPath {
   '/admin/importacao': typeof AdminImportacaoRoute
   '/admin/metricas': typeof AdminMetricasRoute
   '/admin/publicacoes': typeof AdminPublicacoesRoute
+  '/admin/configurar': typeof AdminConfigurarRoute
+  '/admin/entrar': typeof AdminEntrarRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/privacidade': typeof PrivacidadeRoute
+  '/concurso': typeof AppConcursoRoute
   '/cronograma': typeof AppCronogramaRoute
   '/estatisticas': typeof AppEstatisticasRoute
   '/evolucao': typeof AppEvolucaoRoute
@@ -161,6 +183,8 @@ export interface FileRoutesByTo {
   '/admin/importacao': typeof AdminImportacaoRoute
   '/admin/metricas': typeof AdminMetricasRoute
   '/admin/publicacoes': typeof AdminPublicacoesRoute
+  '/admin/configurar': typeof AdminConfigurarRoute
+  '/admin/entrar': typeof AdminEntrarRoute
   '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
@@ -169,6 +193,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/privacidade': typeof PrivacidadeRoute
+  '/_app/concurso': typeof AppConcursoRoute
   '/_app/cronograma': typeof AppCronogramaRoute
   '/_app/estatisticas': typeof AppEstatisticasRoute
   '/_app/evolucao': typeof AppEvolucaoRoute
@@ -183,6 +208,8 @@ export interface FileRoutesById {
   '/admin/importacao': typeof AdminImportacaoRoute
   '/admin/metricas': typeof AdminMetricasRoute
   '/admin/publicacoes': typeof AdminPublicacoesRoute
+  '/admin_/configurar': typeof AdminConfigurarRoute
+  '/admin_/entrar': typeof AdminEntrarRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -191,6 +218,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/privacidade'
+    | '/concurso'
     | '/cronograma'
     | '/estatisticas'
     | '/evolucao'
@@ -205,11 +233,14 @@ export interface FileRouteTypes {
     | '/admin/importacao'
     | '/admin/metricas'
     | '/admin/publicacoes'
+    | '/admin/configurar'
+    | '/admin/entrar'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/privacidade'
+    | '/concurso'
     | '/cronograma'
     | '/estatisticas'
     | '/evolucao'
@@ -224,6 +255,8 @@ export interface FileRouteTypes {
     | '/admin/importacao'
     | '/admin/metricas'
     | '/admin/publicacoes'
+    | '/admin/configurar'
+    | '/admin/entrar'
     | '/admin'
   id:
     | '__root__'
@@ -231,6 +264,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/admin'
     | '/privacidade'
+    | '/_app/concurso'
     | '/_app/cronograma'
     | '/_app/estatisticas'
     | '/_app/evolucao'
@@ -245,6 +279,8 @@ export interface FileRouteTypes {
     | '/admin/importacao'
     | '/admin/metricas'
     | '/admin/publicacoes'
+    | '/admin_/configurar'
+    | '/admin_/entrar'
     | '/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -253,6 +289,8 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
   PrivacidadeRoute: typeof PrivacidadeRoute
+  AdminConfigurarRoute: typeof AdminConfigurarRoute
+  AdminEntrarRoute: typeof AdminEntrarRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -284,6 +322,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/concurso': {
+      id: '/_app/concurso'
+      path: '/concurso'
+      fullPath: '/concurso'
+      preLoaderRoute: typeof AppConcursoRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/cronograma': {
       id: '/_app/cronograma'
@@ -390,10 +435,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPublicacoesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin_/configurar': {
+      id: '/admin_/configurar'
+      path: '/admin/configurar'
+      fullPath: '/admin/configurar'
+      preLoaderRoute: typeof AdminConfigurarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin_/entrar': {
+      id: '/admin_/entrar'
+      path: '/admin/entrar'
+      fullPath: '/admin/entrar'
+      preLoaderRoute: typeof AdminEntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AppRouteChildren {
+  AppConcursoRoute: typeof AppConcursoRoute
   AppCronogramaRoute: typeof AppCronogramaRoute
   AppEstatisticasRoute: typeof AppEstatisticasRoute
   AppEvolucaoRoute: typeof AppEvolucaoRoute
@@ -404,6 +464,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppConcursoRoute: AppConcursoRoute,
   AppCronogramaRoute: AppCronogramaRoute,
   AppEstatisticasRoute: AppEstatisticasRoute,
   AppEvolucaoRoute: AppEvolucaoRoute,
@@ -444,6 +505,8 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
   PrivacidadeRoute: PrivacidadeRoute,
+  AdminConfigurarRoute: AdminConfigurarRoute,
+  AdminEntrarRoute: AdminEntrarRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
