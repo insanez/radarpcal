@@ -21,9 +21,9 @@ import { errorMessage } from "@/components/error-state"
 
 export const Route = createFileRoute("/")({
   beforeLoad: async ({ context }) => {
-    // Com sessão válida, a tela de acesso leva direto ao painel.
+    // Com sessão válida, a tela de acesso leva direto ao ranking.
     const sessao = await context.queryClient.ensureQueryData(sessaoQuery).catch(() => null)
-    if (sessao) throw redirect({ to: sessao.visitante ? "/concurso" : "/painel", replace: true })
+    if (sessao) throw redirect({ to: sessao.visitante ? "/concurso" : "/ranking", replace: true })
   },
   component: AccessPage,
 })
@@ -71,7 +71,7 @@ function AccessPage() {
     onSuccess: async (sessao) => {
       qc.clear()
       qc.setQueryData(sessaoQuery.queryKey, sessao)
-      await navigate({ to: sessao.visitante ? "/concurso" : "/painel", replace: true })
+      await navigate({ to: sessao.visitante ? "/concurso" : "/ranking", replace: true })
     },
     onError: (e) => {
       setErro(errorMessage(e))

@@ -3,10 +3,10 @@ import { entrar, inscricao, vigiarErros } from "./dados"
 
 const AGENTE = inscricao("agente", /Bem classificado/)
 
-test("acesso com cargo e inscrição abre o painel @celular", async ({ page, context }) => {
+test("acesso com cargo e inscrição abre o ranking @celular", async ({ page, context }) => {
   const erros = vigiarErros(page)
   await entrar(page, "Agente", AGENTE)
-  await expect(page.getByRole("heading", { name: "Meu painel", level: 1 }).first()).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Ranking geral", level: 1 }).first()).toBeVisible()
 
   // A inscrição nunca vai para a URL e o cookie de sessão é HttpOnly, por 30 dias.
   expect(page.url()).not.toContain(AGENTE)

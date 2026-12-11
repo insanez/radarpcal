@@ -19,7 +19,7 @@ export async function entrar(page: Page, cargo: "Agente" | "Escrivão", numero: 
   await page.getByRole("radio", { name: cargo }).click()
   await page.getByLabel("Número de inscrição").fill(numero)
   await page.getByRole("button", { name: "Acessar meu ranking" }).click()
-  await expect(page).toHaveURL(/\/painel$/)
+  await expect(page).toHaveURL(/\/ranking$/)
 }
 
 /** Coleta erros de JavaScript e de console da página. */
