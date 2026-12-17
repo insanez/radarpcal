@@ -226,12 +226,6 @@ function AccessPage() {
             </CardContent>
           </Card>
 
-          {escolhido?.ambiente === "referencia" && (
-            <p role="note" className="border-warning/30 bg-warning/10 text-warning rounded-lg border px-3 py-2 text-xs">
-              Concurso de referência: dados reais do <strong>PCPE 2023</strong> (Cebraspe), já finalizado. Para ver a sua posição, use uma inscrição que
-              conste nos editais desse concurso.
-            </p>
-          )}
 
           {escolhido?.ambiente === "demonstracao" && config?.ambiente === "demonstracao" && config.inscricoesDemo.length > 0 && (
             <DemoHints

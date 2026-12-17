@@ -1,6 +1,6 @@
 # Radar Policial
 
-Plataforma independente para acompanhar a classificação em concursos policiais. O primeiro concurso acompanhado é o **PCAL 2026**, da Polícia Civil de Alagoas (cargos de **Agente** e **Escrivão**); outros, como o PCPE 2023, podem ser adicionados. Os dados vêm exclusivamente de publicações oficiais das bancas e dos Diários Oficiais.
+Plataforma independente para acompanhar a classificação em concursos policiais. O primeiro concurso acompanhado é o **PCAL 2026**, da Polícia Civil de Alagoas (cargos de **Agente** e **Escrivão**). O PCPE 2023 fica só como referência interna da administração e não aparece no site. Os dados vêm exclusivamente de publicações oficiais das bancas e dos Diários Oficiais.
 
 > **Aviso.** A plataforma não pertence a nenhuma polícia, governo ou banca (como a Polícia Civil de Alagoas ou o Cebraspe) e não usa símbolos oficiais. Em caso de divergência, prevalecem os documentos oficiais.
 
@@ -23,7 +23,7 @@ Plataforma independente para acompanhar a classificação em concursos policiais
 ## Como funciona
 
 - **Candidato:** escolhe o **concurso** e o cargo e informa o número de inscrição. O acesso fica restrito ao concurso escolhido. Não há senha, CPF nem e-mail.
-  - **Sem inscrição (visitante):** permitido em concursos com acesso livre (hoje o PCPE 2023, já finalizado) e em concursos que ainda não têm resultado publicado (hoje a PCAL 2026). O visitante vê "Sobre o concurso", ranking, estatísticas, simulador, cronograma e publicações, sem painel pessoal nem evolução. Quando sai o primeiro resultado de um concurso sem acesso livre, as sessões de visitante dele deixam de valer e passa a ser exigida a inscrição. A sessão dura 30 dias em um cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
+  - **Sem inscrição (visitante):** permitido em concursos com acesso livre e em concursos que ainda não têm resultado publicado (hoje a PCAL 2026). O visitante vê "Sobre o concurso", ranking, estatísticas, simulador, cronograma e publicações, sem painel pessoal nem evolução. Quando sai o primeiro resultado de um concurso sem acesso livre, as sessões de visitante dele deixam de valer e passa a ser exigida a inscrição. A sessão dura 30 dias em um cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
   - Telas: Meu painel, Ranking, Estatísticas, Evolução, Simulador, Cronograma e Publicações.
   - O candidato **só visualiza**. As únicas ações que chegam ao servidor são entrar, sair e o registro anônimo de visita para as métricas. O simulador roda inteiramente no navegador e não grava nada.
 - **Administração:** fica em `/admin`, protegida por login próprio (e-mail, senha e código de aplicativo autenticador) ou, se configurado, pelo Cloudflare Access (SSO + MFA), sempre com uma lista de administradores no banco.
