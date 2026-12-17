@@ -113,6 +113,8 @@ test("concurso com resultados exige inscrição e não mistura concursos", async
   const demo = lista.find((c) => c.ambiente === "demonstracao")!
   expect(demo.acesso).toBe("inscricao")
   expect(lista.find((c) => c.slug === "pcal-2026")?.acesso).toBe("aguardando_resultados")
+  // O concurso de referência (PCPE 2023) não aparece no site.
+  expect(lista.some((c) => c.ambiente === "referencia")).toBe(false)
 
   const semInscricao = await request.post("/api/sessao", { headers, data: { concurso: demo.slug, cargo: "agente" } })
   expect(semInscricao.status()).toBe(400)

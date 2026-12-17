@@ -12,7 +12,8 @@ const FALHA_ACESSO = "Não foi possível validar os dados informados. Confira o 
 
 /**
  * Concursos que aparecem na tela de acesso. A demonstração (dados fictícios) só aparece
- * quando é o concurso ativo, para os testes E2E e ambientes sem dados reais.
+ * quando é o concurso ativo, para os testes E2E e ambientes sem dados reais. O concurso de
+ * referência (PCPE 2023) não aparece para o público: serve só à administração.
  */
 async function concursosDisponiveis(db: D1Database) {
   const r = await db
@@ -20,7 +21,7 @@ async function concursosDisponiveis(db: D1Database) {
       `SELECT co.id, co.slug, co.nome, co.orgao, co.banca, co.ambiente, co.acesso_livre, NULL AS info, co.ativo,
               EXISTS (SELECT 1 FROM versoes_ranking v JOIN cargos cg ON cg.id = v.cargo_id WHERE cg.concurso_id = co.id AND v.ativa = 1) AS tem_resultados
          FROM concursos co
-        WHERE co.ambiente <> 'demonstracao' OR co.ativo = 1
+        WHERE co.ambiente = 'oficial' OR (co.ambiente = 'demonstracao' AND co.ativo = 1)
         ORDER BY CASE co.ambiente WHEN 'oficial' THEN 0 WHEN 'demonstracao' THEN 1 ELSE 2 END, co.criado_em DESC`,
     )
     .all<Record<string, unknown>>()
@@ -87,6 +88,11 @@ async function dadosSessao(c: Context<AppEnv>, s: { candidatoId: string | null; 
 publico.get("/sessao", async (c) => {
   // Sem sessão responde 200 com null: visitar a página inicial não é um erro.
   const s = await lerSessao(c)
+  if (s && (await contexto(c.env, s.concursoId)).concurso.ambiente === "referencia") {
+    // Concurso de referência saiu do site: sessões antigas dele deixam de valer.
+    await revogarSessao(c)
+    return c.json(null)
+  }
   return c.json(s ? await dadosSessao(c, s) : null)
 })
 
